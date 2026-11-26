@@ -5,6 +5,7 @@
 	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
 	import { MARKS, applyMark, employedOn, halves, isWeekOff, markOf, sendMark } from '$lib/attendance.svelte';
 	import { reportError } from '$lib/actions';
+	import { toast } from '$lib/stores.svelte';
 	import { monthLabel, shiftMonth, today } from '$lib/format';
 	import { WEEKDAYS, weekdayName } from '$lib/helpers';
 	import { INTL_LOCALE, i18n, t } from '$lib/i18n/index.svelte';
@@ -15,8 +16,9 @@
 		helper,
 		month,
 		marks = $bindable(),
+		locked = false,
 		onmonth
-	}: { helper: Helper; month: string; marks: DayMark[]; onmonth: (m: string) => void } = $props();
+	}: { helper: Helper; month: string; marks: DayMark[]; locked?: boolean; onmonth: (m: string) => void } = $props();
 
 	const todayYmd = today();
 	const [y, m] = $derived(month.split('-').map(Number));
@@ -45,6 +47,7 @@
 	let note = $state('');
 
 	function open(d: string) {
+		if (locked) return void toast(t('days.locked'), 'info');
 		const mk = markOf(marks, helper.id, d);
 		choice = mk?.kind ?? null;
 		note = mk?.note ?? '';
@@ -121,7 +124,7 @@
 			{t('days.visitsN', { n: halves(counts.visits) })}
 		{/if}
 	</p>
-	<p class="text-xs text-muted mt-1">{t('days.tapHint')}</p>
+	<p class="text-xs text-muted mt-1">{locked ? t('days.locked') : t('days.tapHint')}</p>
 </section>
 
 {#if picking}

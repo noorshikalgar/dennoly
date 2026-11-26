@@ -1,4 +1,4 @@
-import type { AdminUser, BackupFile, BackupInfo, DayMark, Helper, HelperInput, Me, Member, Progress, Terms } from './types';
+import type { AdminUser, BackupFile, BackupInfo, DayMark, Helper, HelperInput, Me, Member, MoneyItem, MoneyKind, PaidBy, Progress, SlipView, Terms } from './types';
 
 export class ApiError extends Error {
 	constructor(
@@ -58,6 +58,15 @@ export const api = {
 	deleteTerms: (id: string, month: string) => del<Helper>(`/helpers/${id}/terms/${month}`),
 
 	attendance: (month: string, helper?: string) => get<DayMark[]>(`/attendance?${query({ month, helper })}`),
+
+	money: (id: string) => get<MoneyItem[]>(`/helpers/${id}/money`),
+	saveMoney: (id: string, mid: string, b: { kind: MoneyKind; date: string; amount: number; month?: string; instalment?: number; note?: string | null }) =>
+		put<MoneyItem>(`/helpers/${id}/money/${mid}`, b),
+	deleteMoney: (id: string, mid: string) => del(`/helpers/${id}/money/${mid}`),
+	slip: (id: string, month: string) => get<SlipView>(`/helpers/${id}/slip?${query({ month })}`),
+	slips: (month: string) => get<SlipView[]>(`/slips?${query({ month })}`),
+	pay: (id: string, month: string, b: { paid_on: string; method: PaidBy }) => put<SlipView>(`/helpers/${id}/payouts/${month}`, b),
+	reopen: (id: string, month: string) => del<SlipView>(`/helpers/${id}/payouts/${month}`),
 
 	adminUsers: () => get<AdminUser[]>('/admin/users'),
 	adminCreate: (b: { username: string; display_name: string; password: string; role: string; locale?: string }) =>

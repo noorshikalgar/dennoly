@@ -113,4 +113,25 @@ for back in (1, 0):
     if ramesh_off:
         mark("Ramesh Shinde", ramesh_off[0], "extra", "Airport drop")
 
+
+# Money: Diwali bonuses last month, a loan for the driver, an advance for the maid.
+today = date.today()
+last_month_end = today.replace(day=1) - timedelta(days=1)
+last_month = last_month_end.strftime("%Y-%m")
+for name, bonus in [("Sunita Jadhav", 300000), ("Lata Pawar", 400000), ("Ramesh Shinde", 500000)]:
+    hid, _ = ids[name]
+    asha.call("PUT", f"/helpers/{hid}/money/{uuid.uuid4()}",
+              {"kind": "bonus", "date": last_month_end.replace(day=10).isoformat(), "amount": bonus, "note": "Diwali"})
+asha.call("PUT", f"/helpers/{ids['Ramesh Shinde'][0]}/money/{uuid.uuid4()}",
+          {"kind": "loan", "date": last_month_end.replace(day=5).isoformat(), "amount": 2000000, "instalment": 400000,
+           "note": "Bike repair"})
+asha.call("PUT", f"/helpers/{ids['Sunita Jadhav'][0]}/money/{uuid.uuid4()}",
+          {"kind": "advance", "date": today.replace(day=min(today.day, 10)).isoformat(), "amount": 100000, "note": "School fees"})
+# Last month is settled: everyone who worked then was paid on its last day.
+for name, (hid, _) in ids.items():
+    try:
+        asha.call("PUT", f"/helpers/{hid}/payouts/{last_month}", {"paid_on": last_month_end.isoformat(), "method": "upi" if name != "Kavita" else "cash"})
+    except SystemExit:
+        pass  # Not with the household last month.
+
 print(f"Demo family ready at {BASE}: sign in as asha / demo-password-1 or rohan / demo-password-2.")

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowLeft, CalendarRange, LogOut, MessageCircle, Pencil, Phone, Trash, TrendingUp } from '@lucide/svelte';
+	import { ArrowLeft, LogOut, MessageCircle, Pencil, Phone, Trash, TrendingUp } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, ApiError } from '$lib/api';
@@ -7,6 +7,8 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import HelperSheet from '$lib/components/HelperSheet.svelte';
 	import MonthCalendar from '$lib/components/MonthCalendar.svelte';
+	import MoneyCard from '$lib/components/MoneyCard.svelte';
+	import SlipCard from '$lib/components/SlipCard.svelte';
 	import { withPending } from '$lib/attendance.svelte';
 	import TermsSheet from '$lib/components/TermsSheet.svelte';
 	import { changed } from '$lib/data.svelte';
@@ -29,6 +31,8 @@
 	let calMonth = $state(month);
 	let calHelper = $state<Helper | null>(null);
 	let marks = $state<DayMark[]>([]);
+	let calLocked = $state(false);
+	let moneyVersion = $state(0);
 
 	$effect(() => {
 		const want = id;
@@ -139,28 +143,8 @@
 		</section>
 
 		{#if calHelper && calHelper.id === helper.id}
-			<MonthCalendar helper={calHelper} month={calMonth} bind:marks onmonth={(m) => (calMonth = m)} />
-		{/if}
-
-		{#if helper.estimate.employed_days > 0}
-			<section class="card p-5">
-				<h2 class="font-semibold flex items-center gap-2"><CalendarRange size={18} class="text-primary" />{monthLabel(month)}</h2>
-				<div class="grid grid-cols-3 gap-3 mt-4 text-center">
-					<div class="rounded-xl bg-surface-2 py-3">
-						<div class="text-lg font-bold tabular-nums">{helper.estimate.working_days}</div>
-						<div class="text-xs text-muted">{t('helpers.workingDays')}</div>
-					</div>
-					<div class="rounded-xl bg-surface-2 py-3">
-						<div class="text-lg font-bold tabular-nums">{helper.estimate.employed_days - helper.estimate.working_days}</div>
-						<div class="text-xs text-muted">{t('helpers.weekOffDays')}</div>
-					</div>
-					<div class="rounded-xl bg-primary-soft py-3">
-						<div class="text-lg font-bold tabular-nums text-primary">{formatMoney(helper.estimate.amount, me.currency)}</div>
-						<div class="text-xs text-muted">{t('helpers.expectedShort')}</div>
-					</div>
-				</div>
-				<p class="text-xs text-muted mt-3">{t('helpers.estimateHint')}</p>
-			</section>
+			<MonthCalendar helper={calHelper} month={calMonth} bind:marks locked={calLocked} onmonth={(m) => (calMonth = m)} />
+			<SlipCard helper={calHelper} month={calMonth} {marks} version={moneyVersion} onpaid={(p) => (calLocked = p)} />
 		{/if}
 
 		<section class="card p-5">
@@ -194,6 +178,8 @@
 				{/each}
 			</ol>
 		</section>
+
+		<MoneyCard {helper} onchange={() => moneyVersion++} />
 
 		{#if isAdmin}
 			<div class="flex flex-wrap gap-2 justify-end">

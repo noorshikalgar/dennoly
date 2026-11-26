@@ -10,6 +10,7 @@ mod account;
 mod admin;
 mod attendance;
 mod helpers;
+mod money;
 
 pub fn api() -> Router<AppState> {
     Router::new()
@@ -25,6 +26,11 @@ pub fn api() -> Router<AppState> {
         .route("/helpers/{id}", get(helpers::get_one).put(helpers::put).delete(helpers::remove))
         .route("/helpers/{id}/days/{day}", put(attendance::put).delete(attendance::remove))
         .route("/attendance", get(attendance::list))
+        .route("/helpers/{id}/money", get(money::list))
+        .route("/helpers/{id}/money/{mid}", put(money::put).delete(money::remove))
+        .route("/helpers/{id}/slip", get(money::get_slip))
+        .route("/helpers/{id}/payouts/{month}", put(money::pay).delete(money::reopen))
+        .route("/slips", get(money::month_slips))
         .route("/helpers/{id}/terms/{month}", put(helpers::put_terms).delete(helpers::remove_terms))
         .route("/admin/users", get(admin::list).post(admin::create))
         .route("/admin/users/{id}", patch(admin::update).delete(admin::remove))

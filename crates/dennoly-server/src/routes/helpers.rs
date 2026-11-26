@@ -315,6 +315,22 @@ pub async fn put(
         .await?;
         upsert_terms(&mut tx, &id, start_month, &terms).await?;
     } else {
+        // Nothing that would change a paid month's slip.
+        if let Some(paid) = super::money::latest_paid(&mut *tx, &id).await? {
+            let (old_start, old_end): (String, Option<String>) =
+                sqlx::query_as("SELECT start_date, end_date FROM helpers WHERE id = ?").bind(&id).fetch_one(&mut *tx).await?;
+            let old_start = parse_date(&old_start).unwrap_or(start);
+            let old_end = old_end.as_deref().and_then(parse_date);
+            let touches = |a: NaiveDate| Month::of(a) <= paid;
+            let far = NaiveDate::MAX;
+            let start_moves = old_start != start && touches(old_start.min(start));
+            let end_moves = old_end != end && touches(old_end.unwrap_or(far).min(end.unwrap_or(far)));
+            let first = history_of(&mut *tx, &id).await?.first().copied();
+            let pay_changes = terms.is_some_and(|t| first.is_some_and(|(m, f)| f != t && m <= paid));
+            if start_moves || end_moves || pay_changes {
+                return Err(super::money::locked());
+            }
+        }
         sqlx::query("UPDATE helpers SET name = ?, work = ?, phone = ?, start_date = ?, end_date = ?, note = ?, updated_at = ? WHERE id = ?")
             .bind(&name)
             .bind(work.as_str())
@@ -389,6 +405,9 @@ pub async fn put_terms(
     if end.is_some_and(|e| month > Month::of(e)) {
         return Err(AppError::bad("a pay change cannot start after the helper left"));
     }
+    if super::money::latest_paid(&state.db, &id).await?.is_some_and(|paid| month <= paid) {
+        return Err(super::money::locked());
+    }
     let mut conn = state.db.acquire().await?;
     upsert_terms(&mut conn, &id, month, &terms).await?;
     drop(conn);
@@ -406,6 +425,9 @@ pub async fn remove_terms(
     let (start, _) = helper_dates(&state, &id).await?;
     if month == Month::of(start) {
         return Err(AppError::bad("the pay they started on can be changed, not removed"));
+    }
+    if super::money::latest_paid(&state.db, &id).await?.is_some_and(|paid| month <= paid) {
+        return Err(super::money::locked());
     }
     let done = sqlx::query("DELETE FROM helper_terms WHERE helper_id = ? AND from_month = ?")
         .bind(&id)
