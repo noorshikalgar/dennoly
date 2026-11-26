@@ -263,6 +263,106 @@ expect 200 "absent on what used to be the week off" "$MEMBER" PUT "/api/helpers/
 [ "$(api "$MEMBER" GET "/api/helpers/$CLEANER?month=2026-11" | jget "['days']['absent']")" = "1" ] || fail "november unchanged"
 ok "a new week off applies from its month; November is counted as before"
 
+# --- money and slips -------------------------------------------------------------
+# Meena: ₹6,000 a month, Sundays off, 2 paid leaves. November 2026 (30 days): the README example.
+MEENA=$(uuid)
+api "$ADMIN" PUT "/api/helpers/$MEENA" '{"name":"Meena","work":"maid","start_date":"2025-03-01","terms":{"pay_kind":"monthly","amount":600000,"week_offs":64,"paid_leaves":2}}' > /dev/null
+for d in 03 04 20; do api "$MEMBER" PUT "/api/helpers/$MEENA/days/2026-11-$d" '{"kind":"absent"}' > /dev/null; done
+api "$MEMBER" PUT "/api/helpers/$MEENA/days/2026-11-14" '{"kind":"half"}' > /dev/null
+ADV=$(uuid)
+expect 403 "a member cannot give an advance" "$MEMBER" PUT "/api/helpers/$MEENA/money/$ADV" '{"kind":"advance","date":"2026-11-12","amount":100000}'
+api "$ADMIN" PUT "/api/helpers/$MEENA/money/$ADV" '{"kind":"advance","date":"2026-11-12","amount":100000,"note":"School fees"}' > /dev/null
+slip() { api "$MEMBER" GET "/api/helpers/$MEENA/slip?month=${1:-2026-11}"; }
+slip | python -c "
+import sys,json; s=json.load(sys.stdin)['slip']
+assert s['base']==600000 and s['leave_deduction']==30000, s
+assert [(r['kind'],r['amount'],r['remaining']) for r in s['recoveries']]==[('advance',100000,0)], s['recoveries']
+assert s['total']==470000 and s['rounding']==0, s
+assert s['days']['unpaid_halves']==3
+" || fail "the README slip: $(slip)"
+ok "the README's slip: ₹6,000, 1½ unpaid days (₹300), a ₹1,000 advance: ₹4,700"
+
+LOAN=$(uuid)
+api "$ADMIN" PUT "/api/helpers/$MEENA/money/$LOAN" '{"kind":"loan","date":"2026-09-05","amount":1000000,"instalment":300000,"note":"Phone"}' > /dev/null
+[ "$(slip | jget "['slip']['total']")" = "170000" ] || fail "loan instalment"
+[ "$(slip 2026-12 | jget "['slip']['recoveries'][0]['amount']")" = "100000" ] || fail "last instalment"
+api "$MEMBER" GET "/api/helpers/$MEENA/money" | python -c "
+import sys,json; l=[m for m in json.load(sys.stdin) if m['kind']=='loan'][0]
+assert l['remaining']==100000 and l['last_month']=='2026-12', l
+" || fail "loan list"
+ok "a ₹10,000 loan at ₹3,000 a month from September: ₹3,000 off November, ₹1,000 left for December"
+BONUS=$(uuid)
+api "$ADMIN" PUT "/api/helpers/$MEENA/money/$BONUS" '{"kind":"bonus","date":"2026-11-08","amount":300000,"note":"Diwali"}' > /dev/null
+[ "$(slip | jget "['slip']['total']")" = "470000" ] || fail "bonus"
+ok "a Diwali bonus is added to its month"
+
+bad_money() { expect 400 "$1" "$ADMIN" PUT "/api/helpers/$MEENA/money/$(uuid)" "$2"; }
+bad_money "a loan needs an instalment" '{"kind":"loan","date":"2026-11-01","amount":100000}'
+bad_money "an instalment above the loan" '{"kind":"loan","date":"2026-11-01","amount":100000,"instalment":200000}'
+bad_money "a loan over more than 10 years" '{"kind":"loan","date":"2026-11-01","amount":100000000,"instalment":10000}'
+bad_money "counting before it was given" '{"kind":"advance","date":"2026-11-10","amount":100000,"month":"2026-10"}'
+bad_money "counting more than a year later" '{"kind":"advance","date":"2026-11-10","amount":100000,"month":"2028-01"}'
+bad_money "an unknown kind of money" '{"kind":"gift","date":"2026-11-10","amount":100000}'
+bad_money "no amount" '{"kind":"bonus","date":"2026-11-10","amount":0}'
+bad_money "before they joined" '{"kind":"bonus","date":"2025-01-10","amount":100000}'
+bad_money "a date that is not one" '{"kind":"bonus","date":"2026-13-01","amount":100000}'
+expect 400 "a slip for a month before they joined" "$MEMBER" GET "/api/helpers/$MEENA/slip?month=2024-01"
+
+# Paying November locks it.
+TODAY=$(date +%Y-%m-%d)
+expect 403 "a member cannot mark a month paid" "$MEMBER" PUT "/api/helpers/$MEENA/payouts/2026-11" "{\"paid_on\":\"$TODAY\",\"method\":\"upi\"}"
+expect 400 "an unknown way of paying" "$ADMIN" PUT "/api/helpers/$MEENA/payouts/2026-11" "{\"paid_on\":\"$TODAY\",\"method\":\"cheque\"}"
+expect 400 "paid on a day in the future" "$ADMIN" PUT "/api/helpers/$MEENA/payouts/2026-11" '{"paid_on":"2099-01-01","method":"upi"}'
+expect 400 "paid before the month began" "$ADMIN" PUT "/api/helpers/$MEENA/payouts/2026-11" '{"paid_on":"2026-10-31","method":"upi"}'
+expect 400 "a month that has not started" "$ADMIN" PUT "/api/helpers/$MEENA/payouts/2099-01" "{\"paid_on\":\"$TODAY\",\"method\":\"upi\"}"
+P=$(api "$ADMIN" PUT "/api/helpers/$MEENA/payouts/2026-11" "{\"paid_on\":\"$TODAY\",\"method\":\"upi\"}")
+echo "$P" | python -c "
+import sys,json; p=json.load(sys.stdin)
+assert p['payout']['amount']==470000 and p['payout']['method']=='upi' and p['payout']['carried'] is None, p['payout']
+assert p['slip']['total']==470000
+" || fail "pay: $P"
+ok "admin marks November paid: ₹4,700 by UPI"
+expect 409 "a month is paid once" "$ADMIN" PUT "/api/helpers/$MEENA/payouts/2026-11" "{\"paid_on\":\"$TODAY\",\"method\":\"upi\"}"
+expect 409 "a paid month's attendance is locked" "$MEMBER" PUT "/api/helpers/$MEENA/days/2026-11-05" '{"kind":"absent"}'
+expect 409 "and cannot be cleared" "$MEMBER" DELETE "/api/helpers/$MEENA/days/2026-11-03"
+expect 409 "a pay change into a paid month" "$ADMIN" PUT "/api/helpers/$MEENA/terms/2026-11" '{"pay_kind":"monthly","amount":900000}'
+expect 409 "a bonus in a paid month" "$ADMIN" PUT "/api/helpers/$MEENA/money/$(uuid)" '{"kind":"bonus","date":"2026-11-20","amount":100000}'
+expect 409 "removing an advance taken back in a paid month" "$ADMIN" DELETE "/api/helpers/$MEENA/money/$ADV"
+expect 409 "changing a loan that was being repaid" "$ADMIN" PUT "/api/helpers/$MEENA/money/$LOAN" '{"kind":"loan","date":"2026-09-05","amount":1200000,"instalment":300000}'
+expect 200 "but its note can change" "$ADMIN" PUT "/api/helpers/$MEENA/money/$LOAN" '{"kind":"loan","date":"2026-09-05","amount":1000000,"instalment":300000,"note":"New phone"}'
+expect 409 "moving the start date into a paid month" "$ADMIN" PUT "/api/helpers/$MEENA" '{"name":"Meena","work":"maid","start_date":"2026-11-10"}'
+expect 409 "an end date inside a paid month" "$ADMIN" PUT "/api/helpers/$MEENA" '{"name":"Meena","work":"maid","start_date":"2025-03-01","end_date":"2026-11-20"}'
+expect 200 "a new name is fine" "$ADMIN" PUT "/api/helpers/$MEENA" '{"name":"Meena tai","work":"maid","start_date":"2025-03-01"}'
+expect 200 "December is still open" "$MEMBER" PUT "/api/helpers/$MEENA/days/2026-12-01" '{"kind":"half"}'
+[ "$(slip | jget "['slip']['total']")" = "470000" ] && [ "$(slip | jget "['payout']['amount']")" = "470000" ] || fail "stored slip"
+ok "the paid slip stays exactly as it was paid"
+api "$MEMBER" GET "/api/slips?month=2026-11" | python -c "
+import sys,json; ss=json.load(sys.stdin)
+m=[s for s in ss if s['helper_id']=='$MEENA'][0]; assert m['payout']['amount']==470000
+assert all(s['payout'] is None for s in ss if s['helper_id']!='$MEENA')
+" || fail "month slips"
+ok "the month's slips, paid and not"
+
+expect 403 "a member cannot reopen a month" "$MEMBER" DELETE "/api/helpers/$MEENA/payouts/2026-11"
+[ "$(api "$ADMIN" DELETE "/api/helpers/$MEENA/payouts/2026-11" | jget "['payout']")" = "None" ] || fail "reopen"
+expect 200 "a reopened month can change again" "$MEMBER" PUT "/api/helpers/$MEENA/days/2026-11-05" '{"kind":"absent"}'
+[ "$(slip | jget "['slip']['total']")" = "450000" ] || fail "after reopening"
+ok "reopened: one more unpaid day, ₹4,500"
+expect 404 "reopening a month that is not paid" "$ADMIN" DELETE "/api/helpers/$MEENA/payouts/2026-11"
+
+# More off than earned: Joy joined on 25 November with a ₹5,000 advance.
+JOY=$(uuid)
+api "$ADMIN" PUT "/api/helpers/$JOY" '{"name":"Joy","work":"driver","start_date":"2026-11-25","terms":{"pay_kind":"monthly","amount":600000,"week_offs":64,"paid_leaves":2}}' > /dev/null
+api "$ADMIN" PUT "/api/helpers/$JOY/money/$(uuid)" '{"kind":"advance","date":"2026-11-25","amount":500000}' > /dev/null
+[ "$(api "$MEMBER" GET "/api/helpers/$JOY/slip?month=2026-11" | jget "['slip']['total']")" = "-380000" ] || fail "negative slip"
+P=$(api "$ADMIN" PUT "/api/helpers/$JOY/payouts/2026-11" "{\"paid_on\":\"$TODAY\",\"method\":\"cash\"}")
+[ "$(echo "$P" | jget "['payout']['amount']")" = "0" ] && [ "$(echo "$P" | jget "['payout']['carried']")" = "380000" ] || fail "carry: $P"
+[ "$(api "$MEMBER" GET "/api/helpers/$JOY/slip?month=2026-12" | jget "['slip']['recoveries'][0]['amount']")" = "380000" ] || fail "carried into December"
+ok "when more comes off than was earned, nothing is paid and the rest comes back next month"
+api "$ADMIN" DELETE "/api/helpers/$JOY/payouts/2026-11" > /dev/null
+[ "$(api "$MEMBER" GET "/api/helpers/$JOY/slip?month=2026-12" | jget "['slip']['recoveries'].__len__()")" = "0" ] || fail "uncarried"
+ok "reopening the month takes the carried advance back out"
+
 # --- backups ------------------------------------------------------------------
 expect 403 "only an admin sees backups" "$MEMBER" GET /api/admin/backups
 expect 403 "only an admin takes backups" "$MEMBER" POST /api/admin/backups

@@ -23,8 +23,8 @@ On a computer you own, in English, हिंदी and मराठी.
 
 > **Dennoly is being built, one tested phase at a time.** Done so far: the
 > foundation (accounts, family members, languages, themes, the welcome tour,
-> install-as-app, backups), helpers with their pay, and attendance. The
-> salary slip and deliveries come next. The
+> install-as-app, backups), helpers with their pay, attendance, advances,
+> loans and the salary slip. Deliveries come next. The
 > [plan](docs/PLAN.md) has every phase and the exact month-end rules.
 
 ## Why Dennoly
@@ -89,8 +89,8 @@ paise, and rounded to whole rupees only once, at the end.
 | 0 | Foundation: accounts, members, languages, themes, tour, install, offline, backups | ✅ Done |
 | 1 | Helpers and their pay terms, raises from a month, the month's estimate | ✅ Done |
 | 2 | Attendance: Today screen, month calendar, offline marking | ✅ Done |
-| 3 | Advances, loans, bonuses; the salary slip; mark paid | Next |
-| 4 | Deliveries: usual quantities, day changes, pauses, price history, the bill | |
+| 3 | Advances, loans, bonuses; the salary slip; mark paid | ✅ Done |
+| 4 | Deliveries: usual quantities, day changes, pauses, price history, the bill | Next |
 | 5 | Month end: everything due, WhatsApp, paid and pending, export | |
 | 6 | Release: year view, full language review, Docker image, website | |
 

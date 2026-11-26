@@ -63,7 +63,7 @@ pub fn check_mark(
 }
 
 /// A month's days for one helper, as the slip will use them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct MonthDays {
     /// Days with the household (from joining to leaving, within the month).
     pub employed_days: u32,

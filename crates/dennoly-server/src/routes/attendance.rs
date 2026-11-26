@@ -122,6 +122,9 @@ pub async fn put(
         .ok_or_else(|| AppError::bad("they did not work for the household on that day"))?;
     let today = chrono::Local::now().date_naive();
     attendance::check_mark(date, mark, start, end, terms.week_offs, today).map_err(AppError::bad)?;
+    if super::money::is_paid(&state.db, &id, Month::of(date)).await? {
+        return Err(super::money::locked());
+    }
     let now = now_ms();
     sqlx::query(
         "INSERT INTO attendance (helper_id, date, kind, note, marked_by, marked_at) VALUES (?, ?, ?, ?, ?, ?)
@@ -144,6 +147,9 @@ pub async fn remove(State(state): State<AppState>, _user: CurrentUser, Path((id,
     let id = id.to_string();
     let date = day_path(&day)?;
     helper_dates(&state, &id).await?;
+    if super::money::is_paid(&state.db, &id, Month::of(date)).await? {
+        return Err(super::money::locked());
+    }
     sqlx::query("DELETE FROM attendance WHERE helper_id = ? AND date = ?").bind(&id).bind(date.to_string()).execute(&state.db).await?;
     Ok(Json(json!({ "ok": true })))
 }

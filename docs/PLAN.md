@@ -81,13 +81,17 @@ Each phase is built on its own branch, tested end to end, and merged into main.
   day on a week off is refused; coming on a week off is an extra.
 - The calendar counts leave against paid leaves (in half days) as you mark.
 
-### Phase 3: helper money and the salary slip
+### Phase 3: helper money and the salary slip (done)
 - Advances (deducted at the next month end), loans (repaid in instalments
   over months), bonuses (Diwali, festivals) and one-off payments.
 - The month's slip: salary, unpaid days, extras, advance and loan deductions,
   bonus, total, with each day listed.
-- Mark paid (cash or UPI), with the date. Paid months are locked; a change
-  needs the month reopened.
+- Mark paid (cash, UPI or bank), with the date. Paid months are locked: that
+  month's attendance, pay changes reaching it, start or end dates inside it,
+  and money whose schedule touches it. An admin can reopen the month.
+- When more comes off than was earned, nothing is paid and the rest becomes
+  an advance for the next month (removed again if the month is reopened).
+- Send the slip on WhatsApp, with the days behind it.
 
 ### Phase 4: deliveries
 - Delivery items: milk, curd, newspaper, ironing, water can, flowers, eggs,
@@ -153,6 +157,10 @@ These live in `dennoly-core` as pure functions with tests for every case.
 (or overridden), quantity × the price in force that day. A monthly price is
 prorated by active days when the item starts, stops or is paused for the
 whole of some days.
+
+**Advances and loans** come back on a fixed schedule from their first month
+(the month given, or the next): an advance in full, a loan in instalments
+until repaid. **Bonuses** and one-off **deductions** count in their month.
 
 **Pay changes** apply from the first day of their month, never back in time.
 A month that has been paid is locked: its slip is kept as it was sent.

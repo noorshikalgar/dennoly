@@ -34,6 +34,9 @@ fingerprint() { # what the family has, as one line per kind of thing
     curl -sf -b "$jar" "$base/api/members" | python -c "import sys,json; print('members', sorted(m['username'] for m in json.load(sys.stdin)))"
     curl -sf -b "$jar" "$base/api/helpers?month=$(date +%Y-%m)" | python -c "import sys,json; print('helpers', sorted((h['name'], h['terms']['amount'], h['terms']['from_month']) for h in json.load(sys.stdin)))"
     curl -sf -b "$jar" "$base/api/attendance?month=$(date +%Y-%m)" | python -c "import sys,json; print('days marked this month', sorted((m['date'], m['kind']) for m in json.load(sys.stdin)))"
+    for m in $(python -c "import datetime as d; t=d.date.today().replace(day=1); print((t-d.timedelta(days=1)).strftime('%Y-%m'), t.strftime('%Y-%m'))"); do
+      curl -sf -b "$jar" "$base/api/slips?month=$m" | python -c "import sys,json; ss=json.load(sys.stdin); print('slips $m', sorted((s['slip']['total'], s['payout'] and (s['payout']['amount'], s['payout']['paid_on'])) for s in ss))"
+    done
     curl -sf -b "$jar" "$base/api/helpers?month=$(date +%Y-%m)" | python -c "import sys,json; print('expected this month Rs {:,.0f}'.format(sum(h['estimate']['amount'] for h in json.load(sys.stdin))/100))"
   }
 }
@@ -59,7 +62,7 @@ login "$COPY" "http://127.0.0.1:$PORT" || { echo "   could not sign in to the re
 fingerprint "$COPY" "http://127.0.0.1:$PORT" > "$WORK/copy.txt"
 sed 's/^/   /' "$WORK/copy.txt"
 if diff -u "$WORK/live.txt" "$WORK/copy.txt"; then
-  printf '\nRESTORE OK: the backup holds the same family, members, helpers and attendance.\n'
+  printf '\nRESTORE OK: the backup holds the same family, members, helpers, attendance, money and paid slips.\n'
 else
   printf '\nRESTORE DIFFERS (see above). Something changed between the backup and the check, or the backup is wrong.\n'
   exit 1

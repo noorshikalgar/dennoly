@@ -128,6 +128,69 @@ export interface HelperInput {
 	terms?: Terms;
 }
 
+// ---- Money and slips ------------------------------------------------------------
+
+export type MoneyKind = 'advance' | 'loan' | 'bonus' | 'deduction';
+
+export interface MoneyItem {
+	id: string;
+	date: string;
+	kind: MoneyKind;
+	amount: Paise;
+	/** The month it counts in, or (advances, loans) starts coming back. */
+	month: string;
+	instalment: Paise;
+	note: string | null;
+	/** Advances and loans: still to come back after this month. */
+	remaining: Paise;
+	last_month: string;
+}
+
+export interface SlipLine {
+	id: string;
+	kind: MoneyKind;
+	date: string;
+	amount: Paise;
+	note: string | null;
+	remaining: Paise;
+}
+
+export interface Slip {
+	month: string;
+	pay_kind: PayKind;
+	rate: Paise;
+	days: MonthDays;
+	paid_leaves: number;
+	base: Paise;
+	leave_deduction: Paise;
+	extra_rate: Paise;
+	extras: Paise;
+	bonuses: SlipLine[];
+	deductions: SlipLine[];
+	recoveries: SlipLine[];
+	exact: Paise;
+	rounding: Paise;
+	total: Paise;
+}
+
+export type PaidBy = 'cash' | 'upi' | 'bank';
+
+export interface Payout {
+	amount: Paise;
+	paid_on: string;
+	method: PaidBy;
+	paid_by: string | null;
+	paid_at: string;
+	/** What was still owed and became next month's advance. */
+	carried: Paise | null;
+}
+
+export interface SlipView {
+	helper_id: string;
+	slip: Slip;
+	payout: Payout | null;
+}
+
 // ---- Backups -----------------------------------------------------------------
 
 export interface BackupFile {
