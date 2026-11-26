@@ -93,14 +93,19 @@ Each phase is built on its own branch, tested end to end, and merged into main.
   an advance for the next month (removed again if the month is reopened).
 - Send the slip on WhatsApp, with the days behind it.
 
-### Phase 4: deliveries
+### Phase 4: deliveries (done)
 - Delivery items: milk, curd, newspaper, ironing, water can, flowers, eggs,
   bread, other. Each with a vendor, a unit and the usual quantity per day (or
   only on some weekdays).
 - Price per unit with history (milk went up on the 10th: days before stay at
   the old price). Or a fixed monthly price (most newspapers).
 - Change one day's quantity (guests came: 2 litres), pause for a trip, skip a day.
-- The month's bill: each day's quantity and price, the total.
+- The usual quantity, delivery days and price change from a date onwards, so
+  earlier days keep what applied then.
+- The month's bill: runs of days with their quantity and price, the total;
+  paid like a slip (the month locks), sent to the vendor on WhatsApp.
+- "Going away": pause every delivery at once. Today's quantity with − / +
+  on Home. Day changes and pauses work offline.
 
 ### Phase 5: month end
 - One month-end screen: every helper's slip and every vendor's bill, what is
@@ -129,11 +134,11 @@ since 1970, IDs are UUIDs (so the app can create them offline).
 | `attendance` | helper, date, kind (`absent` / `half` / `extra`), note: exceptions only, one row per helper per day |
 | `helper_money` | helper, date, kind (`advance` / `loan` / `bonus` / `payment`), amount, instalment (loans), note |
 | `payouts` | helper, month, amount, paid on, method, the slip as calculated (JSON, kept as proof) |
-| `delivery_items` | name, kind, vendor name, vendor phone, unit, usual quantity, weekdays, price kind (`per_unit` / `monthly`), start and end date |
-| `delivery_prices` | item, from date, price per unit (or per month) |
+| `delivery_items` | name, kind, vendor, vendor phone, unit, price kind (`per_unit` / `monthly`), start and end date, note |
+| `delivery_usual` | item, from date, usual quantity (thousandths of the unit), delivery days, price |
 | `delivery_days` | item, date, quantity (an override; 0 means skipped) |
 | `delivery_pauses` | item, from, to |
-| `delivery_bills` | item, month, amount, paid on, method, the bill as calculated (JSON) |
+| `delivery_payments` | item, month, amount, paid on, method, the bill as calculated (JSON) |
 
 ## Month-end rules
 

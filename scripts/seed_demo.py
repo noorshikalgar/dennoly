@@ -134,4 +134,34 @@ for name, (hid, _) in ids.items():
     except SystemExit:
         pass  # Not with the household last month.
 
+
+# Deliveries: milk (price up mid last month), the newspaper, ironing, water.
+EVERY = 0b1111111
+two_months_ago = (last_month_end.replace(day=1) - timedelta(days=1)).replace(day=1)
+deliveries = [
+    ("Gokul cow milk", "milk", "litre", "Gokul dairy · Sandeep", "98500 12345", "per_unit", (1000, EVERY, 6200), "Leaves it at the door by 6 am"),
+    ("Loksatta", "newspaper", "piece", "Raju paperwala", "98220 55667", "monthly", (1000, EVERY, 35000), None),
+    ("Ironing", "ironing", "piece", "Shankar istriwala", "", "per_unit", (8000, 1 | 8, 1000), "Mondays and Thursdays"),
+    ("Water can", "water", "can", "Aqua Fresh", "90110 22334", "per_unit", (1000, 1 | 4 | 16, 4000), None),
+]
+dids = {}
+for name, kind, unit, vendor, phone, price_kind, (qty, days, price), note in deliveries:
+    did = str(uuid.uuid4())
+    dids[name] = did
+    asha.call("PUT", f"/deliveries/{did}", {"name": name, "kind": kind, "unit": unit, "vendor": vendor, "vendor_phone": phone or None,
+                                            "price_kind": price_kind, "start_date": two_months_ago.isoformat(), "note": note,
+                                            "usual": {"qty": qty, "days": days, "price": price}})
+milk = dids["Gokul cow milk"]
+asha.call("PUT", f"/deliveries/{milk}/usual/{last_month_end.replace(day=16).isoformat()}", {"qty": 1000, "days": EVERY, "price": 6400})
+# A short trip last month: everything paused for three days.
+trip_from, trip_to = last_month_end.replace(day=20), last_month_end.replace(day=22)
+for did in dids.values():
+    asha.call("PUT", f"/deliveries/{did}/pauses/{uuid.uuid4()}", {"from": trip_from.isoformat(), "to": trip_to.isoformat(), "note": "Kolhapur"})
+# Guests this month: two litres one day, none the next.
+if today.day > 3:
+    rohan.call("PUT", f"/deliveries/{milk}/days/{today.replace(day=2).isoformat()}", {"qty": 2000})
+    rohan.call("PUT", f"/deliveries/{milk}/days/{today.replace(day=3).isoformat()}", {"qty": 0})
+for name in ("Gokul cow milk", "Loksatta"):
+    asha.call("PUT", f"/deliveries/{dids[name]}/payments/{last_month}", {"paid_on": last_month_end.isoformat(), "method": "cash"})
+
 print(f"Demo family ready at {BASE}: sign in as asha / demo-password-1 or rohan / demo-password-2.")

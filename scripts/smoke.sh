@@ -363,6 +363,99 @@ api "$ADMIN" DELETE "/api/helpers/$JOY/payouts/2026-11" > /dev/null
 [ "$(api "$MEMBER" GET "/api/helpers/$JOY/slip?month=2026-12" | jget "['slip']['recoveries'].__len__()")" = "0" ] || fail "uncarried"
 ok "reopening the month takes the carried advance back out"
 
+# --- deliveries ----------------------------------------------------------------------
+MILK=$(uuid)
+MILK_BODY='{"name":"Cow milk","kind":"milk","unit":"litre","vendor":"Gokul dairy","vendor_phone":"98500 12345","price_kind":"per_unit","start_date":"2025-01-01","usual":{"qty":1000,"days":127,"price":6200}}'
+expect 403 "a member cannot add a delivery" "$MEMBER" PUT "/api/deliveries/$MILK" "$MILK_BODY"
+api "$ADMIN" PUT "/api/deliveries/$MILK" "$MILK_BODY" | python -c "
+import sys,json; d=json.load(sys.stdin)
+assert d['vendor_phone']=='919850012345' and d['usual']['qty']==1000 and d['usual']['price']==6200, d
+assert len(d['history'])==1 and d['price_kind']=='per_unit'
+" || fail "add milk"
+api "$ADMIN" PUT "/api/deliveries/$MILK" "$MILK_BODY" > /dev/null
+[ "$(api "$MEMBER" GET /api/deliveries | jget ".__len__()")" = "1" ] || fail "retry"
+ok "admin adds the milk; sending it twice adds it once"
+[ "$(api "$ADMIN" GET /api/me/progress | jget "['deliveries']")" = "1" ] || fail "progress deliveries"
+
+bad_item() { expect 400 "$1" "$ADMIN" PUT "/api/deliveries/$(uuid)" "$2"; }
+U='"usual":{"qty":1000,"days":127,"price":500}'
+bad_item "a new delivery needs its usual" '{"name":"Paper","kind":"newspaper","unit":"piece","price_kind":"monthly","start_date":"2026-01-01"}'
+bad_item "an unknown kind" "{\"name\":\"Paper\",\"kind\":\"pizza\",\"unit\":\"piece\",\"price_kind\":\"monthly\",\"start_date\":\"2026-01-01\",$U}"
+bad_item "an unknown unit" "{\"name\":\"Paper\",\"kind\":\"newspaper\",\"unit\":\"tonne\",\"price_kind\":\"monthly\",\"start_date\":\"2026-01-01\",$U}"
+bad_item "an unknown kind of price" "{\"name\":\"Paper\",\"kind\":\"newspaper\",\"unit\":\"piece\",\"price_kind\":\"weekly\",\"start_date\":\"2026-01-01\",$U}"
+bad_item "no usual quantity" '{"name":"Paper","kind":"newspaper","unit":"piece","price_kind":"monthly","start_date":"2026-01-01","usual":{"qty":0,"days":127,"price":500}}'
+bad_item "no delivery days" '{"name":"Paper","kind":"newspaper","unit":"piece","price_kind":"monthly","start_date":"2026-01-01","usual":{"qty":1000,"days":0,"price":500}}'
+bad_item "no price" '{"name":"Paper","kind":"newspaper","unit":"piece","price_kind":"monthly","start_date":"2026-01-01","usual":{"qty":1000,"days":127,"price":0}}'
+bad_item "stopping before starting" "{\"name\":\"Paper\",\"kind\":\"newspaper\",\"unit\":\"piece\",\"price_kind\":\"monthly\",\"start_date\":\"2026-03-01\",\"end_date\":\"2026-02-01\",$U}"
+bad_item "a vendor phone that is not one" "{\"name\":\"Paper\",\"kind\":\"newspaper\",\"unit\":\"piece\",\"vendor_phone\":\"abc\",\"price_kind\":\"monthly\",\"start_date\":\"2026-01-01\",$U}"
+[ "$(api "$ADMIN" GET /api/deliveries | jget ".__len__()")" = "1" ] || fail "refused item saved"
+ok "none of the refused deliveries was saved"
+
+# November 2026: guests on the 5th, skipped the 6th, ₹64 from the 16th, away 20–24.
+api "$MEMBER" PUT "/api/deliveries/$MILK/days/2026-11-05" '{"qty":2500}' > /dev/null
+api "$MEMBER" PUT "/api/deliveries/$MILK/days/2026-11-06" '{"qty":0}' > /dev/null
+expect 403 "a member cannot change the price" "$MEMBER" PUT "/api/deliveries/$MILK/usual/2026-11-16" '{"qty":1000,"days":127,"price":6400}'
+api "$ADMIN" PUT "/api/deliveries/$MILK/usual/2026-11-16" '{"qty":1000,"days":127,"price":6400}' > /dev/null
+TRIP=$(uuid)
+api "$MEMBER" PUT "/api/deliveries/$MILK/pauses/$TRIP" '{"from":"2026-11-20","to":"2026-11-24","note":"Goa"}' > /dev/null
+ok "anyone changes a day or pauses; the admin changes the price"
+api "$MEMBER" GET "/api/deliveries/$MILK?month=2026-11" | python -c "
+import sys,json; d=json.load(sys.stdin); b=d['bill']
+runs=[(r['from'][8:],r['to'][8:],r['qty'],r['price'],r['amount']) for r in b['runs']]
+assert runs==[('01','04',1000,6200,24800),('05','05',2500,6200,15500),('07','15',1000,6200,55800),('16','19',1000,6400,25600),('25','30',1000,6400,38400)], runs
+assert (b['paused_days'],b['skipped_days'],b['changed_days'],b['units'],b['total'])==(5,1,2,25500,160100), b
+assert d['changes']==[['2026-11-05',2500],['2026-11-06',0]], d['changes']
+assert [(p['from'],p['to'],p['note']) for p in d['pauses']]==[('2026-11-20','2026-11-24','Goa')]
+" || fail "milk bill"
+ok "November's milk: 25½ litres across five runs, ₹1,601"
+[ "$(api "$MEMBER" GET "/api/deliveries/$MILK?month=2026-10" | jget "['bill']['total']")" = "192200" ] || fail "October milk"
+ok "October keeps the old price: 31 litres at ₹62"
+
+expect 400 "a quantity on a paused day" "$MEMBER" PUT "/api/deliveries/$MILK/days/2026-11-21" '{"qty":1000}'
+expect 400 "a day before it started" "$MEMBER" PUT "/api/deliveries/$MILK/days/2024-12-31" '{"qty":1000}'
+expect 400 "more than 100 in a day" "$MEMBER" PUT "/api/deliveries/$MILK/days/2026-11-07" '{"qty":100001}'
+expect 400 "more than 90 days ahead" "$MEMBER" PUT "/api/deliveries/$MILK/days/2099-01-01" '{"qty":1000}'
+expect 400 "a pause that ends before it starts" "$MEMBER" PUT "/api/deliveries/$MILK/pauses/$(uuid)" '{"from":"2026-11-10","to":"2026-11-09"}'
+expect 400 "a pause longer than a year" "$MEMBER" PUT "/api/deliveries/$MILK/pauses/$(uuid)" '{"from":"2026-01-01","to":"2027-06-01"}'
+expect 400 "a price change before it started" "$ADMIN" PUT "/api/deliveries/$MILK/usual/2024-06-01" '{"qty":1000,"days":127,"price":6400}'
+expect 400 "what it started with cannot be removed" "$ADMIN" DELETE "/api/deliveries/$MILK/usual/2025-01-01"
+expect 200 "back to the usual on a day" "$MEMBER" DELETE "/api/deliveries/$MILK/days/2026-11-06"
+expect 200 "and again (a retry)" "$MEMBER" DELETE "/api/deliveries/$MILK/days/2026-11-06"
+api "$MEMBER" PUT "/api/deliveries/$MILK/days/2026-11-06" '{"qty":0}' > /dev/null
+
+PAPER=$(uuid)
+api "$ADMIN" PUT "/api/deliveries/$PAPER" '{"name":"Loksatta","kind":"newspaper","unit":"piece","price_kind":"monthly","start_date":"2025-01-01","usual":{"qty":1000,"days":127,"price":30000}}' > /dev/null
+api "$MEMBER" PUT "/api/deliveries/$PAPER/pauses/$(uuid)" '{"from":"2026-11-20","to":"2026-11-24"}' > /dev/null
+[ "$(api "$MEMBER" GET "/api/deliveries/$PAPER?month=2026-11" | jget "['bill']['total']")" = "25000" ] || fail "paper"
+ok "a newspaper at ₹300 a month, away for 5 days: ₹250"
+
+TODAY=$(date +%Y-%m-%d)
+expect 403 "a member cannot pay a bill" "$MEMBER" PUT "/api/deliveries/$MILK/payments/2026-11" "{\"paid_on\":\"$TODAY\",\"method\":\"upi\"}"
+[ "$(api "$ADMIN" PUT "/api/deliveries/$MILK/payments/2026-11" "{\"paid_on\":\"$TODAY\",\"method\":\"upi\"}" | jget "['payment']['amount']")" = "160100" ] || fail "pay milk"
+ok "the milk bill is paid: ₹1,601"
+expect 409 "a bill is paid once" "$ADMIN" PUT "/api/deliveries/$MILK/payments/2026-11" "{\"paid_on\":\"$TODAY\",\"method\":\"upi\"}"
+expect 409 "a paid month's days are locked" "$MEMBER" PUT "/api/deliveries/$MILK/days/2026-11-07" '{"qty":2000}'
+expect 409 "and cannot go back to the usual" "$MEMBER" DELETE "/api/deliveries/$MILK/days/2026-11-05"
+expect 409 "a pause inside a paid month" "$MEMBER" PUT "/api/deliveries/$MILK/pauses/$(uuid)" '{"from":"2026-11-28","to":"2026-12-02"}'
+expect 409 "removing a pause in a paid month" "$MEMBER" DELETE "/api/deliveries/$MILK/pauses/$TRIP"
+expect 409 "a price change inside a paid month" "$ADMIN" PUT "/api/deliveries/$MILK/usual/2026-11-25" '{"qty":1000,"days":127,"price":7000}'
+expect 409 "switching to a monthly price" "$ADMIN" PUT "/api/deliveries/$MILK" '{"name":"Cow milk","kind":"milk","unit":"litre","price_kind":"monthly","start_date":"2025-01-01"}'
+expect 200 "a new price from next month is fine" "$ADMIN" PUT "/api/deliveries/$MILK/usual/2026-12-01" '{"qty":1500,"days":127,"price":6600}'
+expect 200 "and so is a new name" "$ADMIN" PUT "/api/deliveries/$MILK" '{"name":"Gokul cow milk","kind":"milk","unit":"litre","vendor":"Gokul dairy","vendor_phone":"98500 12345","price_kind":"per_unit","start_date":"2025-01-01"}'
+[ "$(api "$MEMBER" GET "/api/deliveries/$MILK?month=2026-11" | jget "['bill']['total']")" = "160100" ] || fail "stored bill"
+[ "$(api "$MEMBER" GET "/api/deliveries/$MILK?month=2026-12" | jget "['bill']['runs'][0]['qty']")" = "1500" ] || fail "december usual"
+ok "the paid bill stays as paid; December has 1½ litres at ₹66"
+api "$MEMBER" GET "/api/bills?month=2026-11" | python -c "
+import sys,json; b={d['name']:(d['bill']['total'], d['payment'] and d['payment']['amount']) for d in json.load(sys.stdin)}
+assert b=={'Gokul cow milk':(160100,160100),'Loksatta':(25000,None)}, b
+" || fail "month bills"
+ok "the month's bills, paid and not"
+[ "$(api "$ADMIN" DELETE "/api/deliveries/$MILK/payments/2026-11" | jget "['payment']")" = "None" ] || fail "reopen bill"
+expect 200 "a reopened bill can change" "$MEMBER" PUT "/api/deliveries/$MILK/days/2026-11-07" '{"qty":2000}'
+expect 403 "a member cannot remove a delivery" "$MEMBER" DELETE "/api/deliveries/$PAPER"
+expect 200 "the admin removes one added by mistake" "$ADMIN" DELETE "/api/deliveries/$PAPER"
+expect 404 "and it is gone" "$MEMBER" GET "/api/deliveries/$PAPER"
+
 # --- backups ------------------------------------------------------------------
 expect 403 "only an admin sees backups" "$MEMBER" GET /api/admin/backups
 expect 403 "only an admin takes backups" "$MEMBER" POST /api/admin/backups
