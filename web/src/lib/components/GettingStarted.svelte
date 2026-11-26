@@ -31,6 +31,7 @@
 		const p = progress;
 		return [
 			{ id: 'helper', label: 'start.helper', hint: 'start.helperHint', done: (p?.helpers ?? 0) > 0, href: '/helpers' },
+			{ id: 'delivery', label: 'start.delivery', hint: 'start.deliveryHint', done: (p?.deliveries ?? 0) > 0, href: '/deliveries' },
 			{ id: 'family', label: 'start.family', hint: 'start.familyHint', done: (p?.members ?? data.members.length) > 1, href: '/admin' },
 			{ id: 'install', label: 'start.install', hint: 'start.installHint', done: install.installed, run: () => (showInstall = !showInstall) }
 		];

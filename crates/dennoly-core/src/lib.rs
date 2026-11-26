@@ -3,6 +3,7 @@
 //! come) the month's attendance and settlement arithmetic.
 
 pub mod attendance;
+pub mod delivery;
 pub mod helper;
 pub mod money;
 pub mod month;

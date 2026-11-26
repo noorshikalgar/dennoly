@@ -4,6 +4,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import GettingStarted from '$lib/components/GettingStarted.svelte';
 	import TodayCard from '$lib/components/TodayCard.svelte';
+	import DeliveriesToday from '$lib/components/DeliveriesToday.svelte';
 	import { changes } from '$lib/data.svelte';
 	import { formatMoney, monthLabel, thisMonth, today } from '$lib/format';
 	import { hasLeft, notYetJoined } from '$lib/helpers';
@@ -35,6 +36,7 @@
 		<h1 class="text-xl sm:text-2xl font-bold tracking-tight mt-1">{t('home.title')}</h1>
 	</div>
 	{#if helpers.length}<TodayCard />{/if}
+	<DeliveriesToday />
 	{#if me.role === 'admin' && !me.checklist_hidden}<GettingStarted />{/if}
 	{#if current.length}
 		<a href="/helpers" class="card p-5 flex items-center gap-4 hover:bg-surface-2 transition-colors">

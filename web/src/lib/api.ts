@@ -1,4 +1,4 @@
-import type { AdminUser, BackupFile, BackupInfo, DayMark, Helper, HelperInput, Me, Member, MoneyItem, MoneyKind, PaidBy, Progress, SlipView, Terms } from './types';
+import type { AdminUser, BackupFile, BackupInfo, DayMark, Delivery, DeliveryInput, Helper, HelperInput, Me, Member, MoneyItem, MoneyKind, PaidBy, Progress, SlipView, Terms, Usual } from './types';
 
 export class ApiError extends Error {
 	constructor(
@@ -67,6 +67,16 @@ export const api = {
 	slips: (month: string) => get<SlipView[]>(`/slips?${query({ month })}`),
 	pay: (id: string, month: string, b: { paid_on: string; method: PaidBy }) => put<SlipView>(`/helpers/${id}/payouts/${month}`, b),
 	reopen: (id: string, month: string) => del<SlipView>(`/helpers/${id}/payouts/${month}`),
+
+	deliveries: (month?: string) => get<Delivery[]>(`/deliveries?${query({ month })}`),
+	delivery: (id: string, month?: string) => get<Delivery>(`/deliveries/${id}?${query({ month })}`),
+	saveDelivery: (id: string, b: DeliveryInput) => put<Delivery>(`/deliveries/${id}`, b),
+	deleteDelivery: (id: string) => del(`/deliveries/${id}`),
+	saveUsual: (id: string, from: string, b: Usual) => put<Delivery>(`/deliveries/${id}/usual/${from}`, b),
+	deleteUsual: (id: string, from: string) => del<Delivery>(`/deliveries/${id}/usual/${from}`),
+	payDelivery: (id: string, month: string, b: { paid_on: string; method: PaidBy }) => put<Delivery>(`/deliveries/${id}/payments/${month}`, b),
+	reopenDelivery: (id: string, month: string) => del<Delivery>(`/deliveries/${id}/payments/${month}`),
+	bills: (month: string) => get<Delivery[]>(`/bills?${query({ month })}`),
 
 	adminUsers: () => get<AdminUser[]>('/admin/users'),
 	adminCreate: (b: { username: string; display_name: string; password: string; role: string; locale?: string }) =>

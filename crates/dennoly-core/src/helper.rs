@@ -155,8 +155,9 @@ pub fn terms_for(history: &[(Month, Terms)], month: Month) -> Option<&Terms> {
 /// months whose terms are dropped (they would start before the new first
 /// terms, and are replaced by it) and the move of the first terms, if any.
 ///
-/// `months` is sorted, oldest first, and not empty.
-pub fn rebase_terms(months: &[Month], start: Month) -> (Vec<Month>, Option<(Month, Month)>) {
+/// `months` is sorted, oldest first, and not empty. Works the same for
+/// deliveries, whose changes start on a date rather than a month.
+pub fn rebase_terms<T: Ord + Copy>(months: &[T], start: T) -> (Vec<T>, Option<(T, T)>) {
     // The terms that should be in force in the start month: the latest that
     // began on or before it, or else the earliest.
     let keep = months.iter().rposition(|m| *m <= start).unwrap_or(0);

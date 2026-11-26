@@ -286,11 +286,13 @@ pub async fn members(State(state): State<AppState>, _user: CurrentUser) -> AppRe
 pub struct Progress {
     members: i64,
     helpers: i64,
+    deliveries: i64,
 }
 
 /// How far the family has got, for the getting-started checklist.
 pub async fn progress(State(state): State<AppState>, _user: CurrentUser) -> AppResult<Json<Progress>> {
     let members = sqlx::query_scalar("SELECT count(*) FROM users WHERE disabled_at IS NULL").fetch_one(&state.db).await?;
     let helpers = sqlx::query_scalar("SELECT count(*) FROM helpers").fetch_one(&state.db).await?;
-    Ok(Json(Progress { members, helpers }))
+    let deliveries = sqlx::query_scalar("SELECT count(*) FROM delivery_items").fetch_one(&state.db).await?;
+    Ok(Json(Progress { members, helpers, deliveries }))
 }

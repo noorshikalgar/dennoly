@@ -9,6 +9,7 @@ use crate::state::AppState;
 mod account;
 mod admin;
 mod attendance;
+mod deliveries;
 mod helpers;
 mod money;
 
@@ -31,6 +32,13 @@ pub fn api() -> Router<AppState> {
         .route("/helpers/{id}/slip", get(money::get_slip))
         .route("/helpers/{id}/payouts/{month}", put(money::pay).delete(money::reopen))
         .route("/slips", get(money::month_slips))
+        .route("/deliveries", get(deliveries::list))
+        .route("/deliveries/{id}", get(deliveries::get_one).put(deliveries::put).delete(deliveries::remove))
+        .route("/deliveries/{id}/usual/{date}", put(deliveries::put_usual).delete(deliveries::remove_usual))
+        .route("/deliveries/{id}/days/{date}", put(deliveries::put_day).delete(deliveries::remove_day))
+        .route("/deliveries/{id}/pauses/{pid}", put(deliveries::put_pause).delete(deliveries::remove_pause))
+        .route("/deliveries/{id}/payments/{month}", put(deliveries::pay).delete(deliveries::reopen))
+        .route("/bills", get(deliveries::month_bills))
         .route("/helpers/{id}/terms/{month}", put(helpers::put_terms).delete(helpers::remove_terms))
         .route("/admin/users", get(admin::list).post(admin::create))
         .route("/admin/users/{id}", patch(admin::update).delete(admin::remove))

@@ -22,6 +22,7 @@ export interface Me {
 export interface Progress {
 	members: number;
 	helpers: number;
+	deliveries: number;
 }
 
 export interface Member {
@@ -189,6 +190,96 @@ export interface SlipView {
 	helper_id: string;
 	slip: Slip;
 	payout: Payout | null;
+}
+
+// ---- Deliveries -------------------------------------------------------------------
+
+export type DeliveryKind = 'milk' | 'curd' | 'newspaper' | 'ironing' | 'water' | 'flowers' | 'eggs' | 'bread' | 'other';
+export type Unit = 'litre' | 'kg' | 'packet' | 'piece' | 'can' | 'bunch';
+export type PriceKind = 'per_unit' | 'monthly';
+
+/** Quantity (thousandths of the unit), delivery days (bits, Monday = 1) and price, from a date. */
+export interface Usual {
+	qty: number;
+	days: number;
+	price: Paise;
+}
+
+export interface UsualFrom extends Usual {
+	from: string;
+}
+
+export interface BillRun {
+	from: string;
+	to: string;
+	days: number;
+	qty: number;
+	price: Paise;
+	amount: Paise;
+}
+
+export interface Bill {
+	month: string;
+	price_kind: PriceKind;
+	runs: BillRun[];
+	units: number;
+	delivered_days: number;
+	paused_days: number;
+	skipped_days: number;
+	changed_days: number;
+	exact: Paise;
+	rounding: Paise;
+	total: Paise;
+}
+
+export interface DeliveryPause {
+	id: string;
+	from: string;
+	to: string;
+	note: string | null;
+}
+
+export interface DeliveryPayment {
+	amount: Paise;
+	paid_on: string;
+	method: PaidBy;
+	paid_by: string | null;
+	paid_at: string;
+}
+
+export interface Delivery {
+	id: string;
+	name: string;
+	kind: DeliveryKind;
+	unit: Unit;
+	vendor: string | null;
+	vendor_phone: string | null;
+	price_kind: PriceKind;
+	start_date: string;
+	end_date: string | null;
+	note: string | null;
+	usual: UsualFrom;
+	today: { date: string; qty: number; paused: boolean; changed: boolean } | null;
+	bill: Bill;
+	payment: DeliveryPayment | null;
+	history?: UsualFrom[];
+	pauses?: DeliveryPause[];
+	/** [date, qty] for the asked month's changed days. */
+	changes?: [string, number][];
+	updated_at: string;
+}
+
+export interface DeliveryInput {
+	name: string;
+	kind: DeliveryKind;
+	unit: Unit;
+	vendor: string | null;
+	vendor_phone: string | null;
+	price_kind: PriceKind;
+	start_date: string;
+	end_date: string | null;
+	note: string | null;
+	usual?: Usual;
 }
 
 // ---- Backups -----------------------------------------------------------------
