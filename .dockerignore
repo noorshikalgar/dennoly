@@ -1,0 +1,11 @@
+target
+target-test
+data
+data-test
+web/node_modules
+web/.svelte-kit
+web/build
+deploy/dennoly-data
+.env
+.git
+target-prod

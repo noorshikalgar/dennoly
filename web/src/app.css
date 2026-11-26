@@ -1,0 +1,224 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Design tokens. Every theme sets the same variables; components only use
+   the Tailwind colours mapped below (bg-surface, text-muted, ...). */
+:root,
+[data-theme='light'] {
+	/* Brand: Dennoly sky blue (#0369A1) on cool, quiet neutrals. */
+	--bg: #f5f6fa;
+	--surface: #ffffff;
+	--surface-2: #eef0f6;
+	--surface-3: #e3e6ef;
+	--border: #e2e5ee;
+	--text: #151827;
+	--muted: #5f6478;
+	--primary: #0369a1;
+	--primary-hover: #075985;
+	--primary-soft: #e0f2fe;
+	--on-primary: #ffffff;
+	--danger: #dc2626;
+	--danger-soft: #fef2f2;
+	--success: #15803d;
+	--success-soft: #ecfdf3;
+	--warning: #b45309;
+	--warning-soft: #fff7e6;
+	/* A second accent (paused, upcoming). */
+	--accent: #0f766e;
+	--accent-soft: #e6f6f4;
+	/* Charts: spending and income (checked for colour-blind separation). */
+	--chart-spend: #4338ca;
+	--chart-income: #15803d;
+	--shadow: 0 1px 2px rgb(16 16 40 / 0.06), 0 8px 24px rgb(16 16 40 / 0.06);
+	--overlay: rgb(10 10 30 / 0.45);
+	color-scheme: light;
+}
+
+[data-theme='dark'] {
+	--bg: #0d0f17;
+	--surface: #141724;
+	--surface-2: #1b1f30;
+	--surface-3: #252a3f;
+	--border: #272c41;
+	--text: #e8eaf3;
+	--muted: #969cb3;
+	--primary: #7dd3fc;
+	--primary-hover: #bae6fd;
+	--primary-soft: #0c2d44;
+	--on-primary: #082f49;
+	--danger: #f87171;
+	--danger-soft: #3a1717;
+	--success: #4ade80;
+	--success-soft: #10301e;
+	--warning: #fbbf24;
+	--warning-soft: #3a2a0c;
+	/* A second accent (paused, upcoming). */
+	--accent: #2dd4bf;
+	--accent-soft: #0d2e2b;
+	/* Charts: spending and income (checked for colour-blind separation). */
+	--chart-spend: #6366f1;
+	--chart-income: #16a34a;
+	--shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+	--overlay: rgb(0 0 0 / 0.6);
+	color-scheme: dark;
+}
+
+[data-theme='saffron'] {
+	--bg: #fcf7ef;
+	--surface: #fffdf9;
+	--surface-2: #f8eedf;
+	--surface-3: #f1e1c9;
+	--border: #ecdcc3;
+	--text: #2a1c0d;
+	--muted: #87694b;
+	--primary: #d9620f;
+	--primary-hover: #b9520a;
+	--primary-soft: #fdebd6;
+	--on-primary: #ffffff;
+	--danger: #c0262d;
+	--danger-soft: #fdeceb;
+	--success: #2f7d32;
+	--success-soft: #eaf6ea;
+	--warning: #b45309;
+	--warning-soft: #fdf1df;
+	/* A second accent (paused, upcoming). */
+	--accent: #0f766e;
+	--accent-soft: #e3f3ef;
+	/* Charts: spending and income (checked for colour-blind separation). */
+	--chart-spend: #c2410c;
+	--chart-income: #15803d;
+	--shadow: 0 1px 2px rgb(60 30 0 / 0.07), 0 8px 24px rgb(60 30 0 / 0.07);
+	--overlay: rgb(40 20 0 / 0.45);
+	color-scheme: light;
+}
+
+@theme inline {
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-surface-3: var(--surface-3);
+	--color-border: var(--border);
+	--color-text: var(--text);
+	--color-muted: var(--muted);
+	--color-primary: var(--primary);
+	--color-primary-hover: var(--primary-hover);
+	--color-primary-soft: var(--primary-soft);
+	--color-on-primary: var(--on-primary);
+	--color-danger: var(--danger);
+	--color-danger-soft: var(--danger-soft);
+	--color-success: var(--success);
+	--color-success-soft: var(--success-soft);
+	--color-warning-soft: var(--warning-soft);
+	--color-warning: var(--warning);
+	--color-accent: var(--accent);
+	--color-accent-soft: var(--accent-soft);
+	--color-chart-spend: var(--chart-spend);
+	--color-chart-income: var(--chart-income);
+	--shadow-card: var(--shadow);
+	--font-sans: 'Inter Variable', 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+	background: var(--bg);
+	color: var(--text);
+	-webkit-tap-highlight-color: transparent;
+}
+
+body {
+	@apply font-sans antialiased;
+	min-height: 100dvh;
+}
+
+/* Devanagari reads better a touch larger. */
+html:lang(hi) body,
+html:lang(mr) body {
+	font-size: 1.03rem;
+}
+
+/* In the base layer so a utility such as outline-none can turn it off. */
+@layer base {
+	:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
+}
+
+::selection {
+	background: var(--primary-soft);
+}
+
+/* Tailwind 4 gives buttons the arrow cursor; everything clickable gets the
+   hand instead. In the base layer, so a utility such as `cursor-default`
+   (the dimmed backdrop behind dialogs) still wins. */
+@layer base {
+	button,
+	[role='button'],
+	[role='switch'],
+	[role='tab'],
+	[role='radio'],
+	[role='menuitem'],
+	[role='option'],
+	[type='checkbox'],
+	[type='radio'],
+	[type='file'],
+	[type='color'],
+	select,
+	summary,
+	label:has(> input[type='checkbox']),
+	label:has(> input[type='radio']),
+	label[for] {
+		cursor: pointer;
+	}
+	:disabled,
+	[aria-disabled='true'] {
+		cursor: not-allowed;
+	}
+}
+
+/* Reusable building blocks. Declared as utilities so they can be combined
+   with other classes and overridden (e.g. `btn-primary h-12`). */
+@utility btn {
+	@apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-10 text-sm font-medium
+		transition-colors select-none whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none;
+}
+@utility btn-primary {
+	@apply btn bg-primary text-on-primary hover:bg-primary-hover;
+}
+@utility btn-ghost {
+	@apply btn text-text hover:bg-surface-2;
+}
+@utility btn-outline {
+	@apply btn border border-border bg-surface text-text hover:bg-surface-2;
+}
+@utility btn-danger {
+	@apply btn bg-danger text-white hover:opacity-90;
+}
+@utility icon-btn {
+	@apply inline-flex items-center justify-center rounded-full size-9 text-muted transition-colors
+		hover:bg-surface-2 hover:text-text;
+}
+@utility input {
+	@apply w-full h-11 rounded-xl border border-border bg-surface px-3.5 text-text text-[0.95rem] transition
+		placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15;
+}
+@utility label {
+	@apply block text-sm font-medium text-text mb-1.5;
+}
+@utility card {
+	@apply rounded-2xl bg-surface border border-border shadow-card;
+}
+
+/* Small selectable buttons (filters, options). The selected look uses two
+   classes, so it always wins over the base style whatever the order. */
+@utility chip {
+	@apply inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-border bg-surface text-sm font-medium
+		whitespace-nowrap transition-colors hover:bg-surface-2;
+}
+@layer utilities {
+	.chip.chip-on {
+		border-color: var(--primary);
+		background: var(--primary-soft);
+		color: var(--primary);
+	}
+}

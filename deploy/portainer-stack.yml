@@ -1,0 +1,31 @@
+# Dennoly as a Portainer stack, using the ready-made image (nothing to build).
+#
+#   Portainer → Stacks → Add stack → Web editor → paste this file.
+#   Optional environment variables:
+#     DENNOLY_PORT             port on the host (default 8890)
+#     DENNOLY_SECURE_COOKIES   true when Dennoly is served over HTTPS
+#     DENNOLY_BACKUP_HOURS     hours between automatic backups (default 24, 0 = off)
+#     DENNOLY_BACKUP_KEEP      backups to keep (default 14)
+#     TZ                       time zone (default Asia/Kolkata)
+#   Deploy, then open http://<server>:8890 and create the first account (the admin).
+#
+# Updating: Stacks → dennoly → "Pull and redeploy". Database changes apply on start.
+# Everything lives in the dennoly-data volume; backups are in its backups/ folder
+# (Family members → Backups).
+
+services:
+  dennoly:
+    image: ghcr.io/noorshikalgar/dennoly:latest
+    restart: unless-stopped
+    environment:
+      DENNOLY_SECURE_COOKIES: ${DENNOLY_SECURE_COOKIES:-false}
+      DENNOLY_BACKUP_HOURS: ${DENNOLY_BACKUP_HOURS:-24}
+      DENNOLY_BACKUP_KEEP: ${DENNOLY_BACKUP_KEEP:-14}
+      TZ: ${TZ:-Asia/Kolkata}
+    ports:
+      - "${DENNOLY_PORT:-8890}:8890"
+    volumes:
+      - dennoly-data:/data
+
+volumes:
+  dennoly-data:

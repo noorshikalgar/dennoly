@@ -1,0 +1,53 @@
+# Every push and pull request: Rust tests and lints, the web app's types and
+# unit tests, then the whole API end to end (smoke test and pen test) against
+# a real server with an empty database.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo build -p dennoly-server
+      - name: Smoke test and pen test against a fresh server
+        run: |
+          DENNOLY_DATA_DIR="$RUNNER_TEMP/data" DENNOLY_BIND=127.0.0.1:8891 DENNOLY_BACKUP_HOURS=0 ./target/debug/dennoly &
+          for i in $(seq 1 50); do curl -sf http://127.0.0.1:8891/api/health > /dev/null && break; sleep 0.2; done
+          bash scripts/smoke.sh http://127.0.0.1:8891
+          bash scripts/pentest.sh http://127.0.0.1:8891
+          DENNOLY_BIN=./target/debug/dennoly bash scripts/restore-drill.sh http://127.0.0.1:8891
+
+  web:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g pnpm@11.5.2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
