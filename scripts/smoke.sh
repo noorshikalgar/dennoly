@@ -14,6 +14,7 @@ export PYTHONUTF8=1
 
 ok() { pass=$((pass + 1)); printf '  ok  %s\n' "$1"; }
 fail() { printf '  FAIL %s\n' "$1"; exit 1; }
+uuid() { python -c "import uuid; print(uuid.uuid4())"; }
 jget() { python -c "import sys,json; d=json.load(sys.stdin); print(eval('d'+sys.argv[1]))" "$1"; }
 # call <jar> <method> <path> [json] -> body, then a last line with the HTTP code
 call() {
@@ -102,6 +103,105 @@ api "$ADMIN" PATCH /api/admin/settings '{"household":"Kulkarni family"}' > /dev/
 [ "$(api "$MEMBER" GET /api/me | jget "['household']")" = "Kulkarni family" ] || fail "household rename"
 ok "admin renames the family"
 expect 404 "unknown API path is a JSON 404" "$ADMIN" GET /api/nope
+
+# --- helpers --------------------------------------------------------------------
+MAID=$(uuid)
+MAID_BODY='{"name":"  Sunita   tai ","work":"maid","phone":"98765 43210","start_date":"2025-03-01","note":"Comes at 7","terms":{"pay_kind":"monthly","amount":600000,"week_offs":64,"paid_leaves":2}}'
+expect 403 "a member cannot add a helper" "$MEMBER" PUT "/api/helpers/$MAID" "$MAID_BODY"
+H=$(api "$ADMIN" PUT "/api/helpers/$MAID" "$MAID_BODY")
+echo "$H" | python -c "
+import sys,json; h=json.load(sys.stdin)
+assert h['name']=='Sunita tai' and h['work']=='maid' and h['phone']=='919876543210', h
+assert h['terms']['from_month']=='2025-03' and h['terms']['amount']==600000 and h['terms']['week_offs']==64, h['terms']
+assert len(h['history'])==1 and h['active'] and h['color'].startswith('#')
+" || fail "add a helper: $H"
+ok "admin adds a helper; name tidied, phone ready for WhatsApp"
+api "$ADMIN" PUT "/api/helpers/$MAID" "$MAID_BODY" > /dev/null
+[ "$(api "$MEMBER" GET /api/helpers | jget ".__len__()")" = "1" ] || fail "retry duplicated"
+ok "sending the same helper twice (a retry) does not add them twice"
+[ "$(api "$ADMIN" GET /api/me/progress | jget "['helpers']")" = "1" ] || fail "progress helpers"
+ok "the checklist counts helpers"
+
+bad_helper() { expect 400 "$1" "$ADMIN" PUT "/api/helpers/$(uuid)" "$2"; }
+T='"terms":{"pay_kind":"monthly","amount":500000,"week_offs":64,"paid_leaves":2}'
+LONG=$(printf 'a%.0s' $(seq 1 61))
+bad_helper "a new helper needs their pay" '{"name":"Raju","work":"driver","start_date":"2026-01-01"}'
+bad_helper "unknown kind of work" "{\"name\":\"Raju\",\"work\":\"butler\",\"start_date\":\"2026-01-01\",$T}"
+bad_helper "an empty name" "{\"name\":\"   \",\"work\":\"driver\",\"start_date\":\"2026-01-01\",$T}"
+bad_helper "a name that is far too long" "{\"name\":\"$LONG\",\"work\":\"driver\",\"start_date\":\"2026-01-01\",$T}"
+bad_helper "a phone number that is not one" "{\"name\":\"Raju\",\"work\":\"driver\",\"phone\":\"call me\",\"start_date\":\"2026-01-01\",$T}"
+bad_helper "30 February" "{\"name\":\"Raju\",\"work\":\"driver\",\"start_date\":\"2026-02-30\",$T}"
+bad_helper "a year from long ago" "{\"name\":\"Raju\",\"work\":\"driver\",\"start_date\":\"1066-10-14\",$T}"
+bad_helper "leaving before joining" "{\"name\":\"Raju\",\"work\":\"driver\",\"start_date\":\"2026-03-01\",\"end_date\":\"2026-02-01\",$T}"
+bad_helper "every day a week off" '{"name":"Raju","work":"driver","start_date":"2026-01-01","terms":{"pay_kind":"monthly","amount":500000,"week_offs":127}}'
+bad_helper "no pay" '{"name":"Raju","work":"driver","start_date":"2026-01-01","terms":{"pay_kind":"monthly","amount":0}}'
+bad_helper "too many paid leaves" '{"name":"Raju","work":"driver","start_date":"2026-01-01","terms":{"pay_kind":"monthly","amount":500000,"paid_leaves":11}}'
+bad_helper "paid leaves on pay per visit" '{"name":"Raju","work":"cleaner","start_date":"2026-01-01","terms":{"pay_kind":"per_visit","amount":30000,"paid_leaves":2}}'
+bad_helper "an unknown kind of pay" '{"name":"Raju","work":"driver","start_date":"2026-01-01","terms":{"pay_kind":"daily","amount":30000}}'
+[ "$(api "$ADMIN" GET /api/helpers | jget ".__len__()")" = "1" ] || fail "a refused helper was saved"
+ok "none of the refused helpers was saved"
+
+# November 2026 has 30 days and five Sundays.
+E=$(api "$MEMBER" GET "/api/helpers?month=2026-11" | jget "[0]['estimate']")
+[ "$E" = "{'employed_days': 30, 'working_days': 25, 'amount': 600000}" ] || fail "estimate $E"
+ok "a month's estimate: 30 days with the family, 25 working days, the full salary"
+expect 400 "a month that is not one" "$MEMBER" GET "/api/helpers?month=2026-13"
+
+# A raise from April 2026.
+RAISE='{"pay_kind":"monthly","amount":700000,"week_offs":64,"paid_leaves":2}'
+expect 403 "a member cannot change pay" "$MEMBER" PUT "/api/helpers/$MAID/terms/2026-04" "$RAISE"
+api "$ADMIN" PUT "/api/helpers/$MAID/terms/2026-04" "$RAISE" > /dev/null
+[ "$(api "$MEMBER" GET "/api/helpers/$MAID?month=2026-03" | jget "['terms']['amount']")" = "600000" ] || fail "March pay"
+[ "$(api "$MEMBER" GET "/api/helpers/$MAID?month=2026-11" | jget "['terms']['amount']")" = "700000" ] || fail "November pay"
+[ "$(api "$MEMBER" GET "/api/helpers/$MAID" | jget "['history'].__len__()")" = "2" ] || fail "history"
+ok "a raise applies from its month; earlier months keep the old pay"
+expect 400 "a pay change before they joined" "$ADMIN" PUT "/api/helpers/$MAID/terms/2025-01" "$RAISE"
+expect 400 "the pay they started on cannot be removed" "$ADMIN" DELETE "/api/helpers/$MAID/terms/2025-03"
+expect 404 "no pay change to undo in that month" "$ADMIN" DELETE "/api/helpers/$MAID/terms/2026-07"
+expect 404 "pay for a helper who does not exist" "$ADMIN" PUT "/api/helpers/$(uuid)/terms/2026-04" "$RAISE"
+api "$ADMIN" PUT "/api/helpers/$MAID/terms/2026-08" "$RAISE" > /dev/null
+api "$ADMIN" DELETE "/api/helpers/$MAID/terms/2026-08" > /dev/null
+[ "$(api "$MEMBER" GET "/api/helpers/$MAID" | jget "['history'].__len__()")" = "2" ] || fail "undo pay change"
+ok "a pay change can be undone"
+
+# She actually joined in May 2026: the raise from April is the pay she joined on.
+MOVED=$(echo "$MAID_BODY" | python -c "import sys,json; b=json.load(sys.stdin); b['start_date']='2026-05-10'; del b['terms']; print(json.dumps(b))")
+api "$ADMIN" PUT "/api/helpers/$MAID" "$MOVED" | python -c "
+import sys,json; h=json.load(sys.stdin)['history']
+assert [(t['from_month'],t['amount']) for t in h]==[('2026-05',700000)], h
+" || fail "start date moved later"
+ok "moving the start date later keeps the pay that applied then"
+MOVED=$(echo "$MOVED" | python -c "import sys,json; b=json.load(sys.stdin); b['start_date']='2024-12-01'; print(json.dumps(b))")
+api "$ADMIN" PUT "/api/helpers/$MAID" "$MOVED" | python -c "
+import sys,json; h=json.load(sys.stdin)['history']
+assert [(t['from_month'],t['amount']) for t in h]==[('2024-12',700000)], h
+" || fail "start date moved earlier"
+ok "moving it earlier moves the first pay with it"
+EDIT=$(echo "$MOVED" | python -c "import sys,json; b=json.load(sys.stdin); b['terms']={'pay_kind':'monthly','amount':650000,'week_offs':64,'paid_leaves':3}; print(json.dumps(b))")
+[ "$(api "$ADMIN" PUT "/api/helpers/$MAID" "$EDIT" | jget "['history'][0]['paid_leaves']")" = "3" ] || fail "edit first terms"
+ok "editing a helper can correct the pay they started on"
+
+# A cleaner paid per visit, joined mid-November (Sundays off): 13 visits.
+CLEANER=$(uuid)
+api "$ADMIN" PUT "/api/helpers/$CLEANER" '{"name":"Ramesh","work":"cleaner","start_date":"2026-11-16","terms":{"pay_kind":"per_visit","amount":30000,"week_offs":64}}' > /dev/null
+[ "$(api "$MEMBER" GET "/api/helpers/$CLEANER?month=2026-11" | jget "['estimate']['amount']")" = "390000" ] || fail "per visit estimate"
+[ "$(api "$MEMBER" GET "/api/helpers/$CLEANER?month=2026-10" | jget "['active']")" = "False" ] || fail "before joining"
+ok "pay per visit: 13 visits in the second half of November; not active before joining"
+# A driver who left at the end of October.
+DRIVER=$(uuid)
+api "$ADMIN" PUT "/api/helpers/$DRIVER" '{"name":"Anil","work":"driver","start_date":"2026-01-01","end_date":"2026-10-31","terms":{"pay_kind":"monthly","amount":1500000,"week_offs":64,"paid_leaves":2}}' > /dev/null
+api "$MEMBER" GET "/api/helpers?month=2026-11" | python -c "
+import sys,json; hs=json.load(sys.stdin)
+assert [h['name'] for h in hs]==['Ramesh','Sunita tai','Anil'], [h['name'] for h in hs]
+assert hs[-1]['active'] is False and hs[-1]['estimate']['amount']==0
+" || fail "left helper"
+ok "a helper who left is listed last, with nothing due"
+expect 400 "a pay change after they left" "$ADMIN" PUT "/api/helpers/$DRIVER/terms/2026-11" "$RAISE"
+
+expect 403 "a member cannot remove a helper" "$MEMBER" DELETE "/api/helpers/$DRIVER"
+expect 200 "admin removes a helper added by mistake" "$ADMIN" DELETE "/api/helpers/$DRIVER"
+expect 404 "and they are gone" "$MEMBER" GET "/api/helpers/$DRIVER"
+expect 400 "a helper id that is not a UUID" "$MEMBER" GET /api/helpers/not-a-uuid
 
 # --- backups ------------------------------------------------------------------
 expect 403 "only an admin sees backups" "$MEMBER" GET /api/admin/backups

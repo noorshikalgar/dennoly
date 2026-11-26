@@ -32,6 +32,8 @@ fingerprint() { # what the family has, as one line per kind of thing
   {
     curl -sf -b "$jar" "$base/api/me" | python -c "import sys,json; d=json.load(sys.stdin); print('family', repr(d['household']), d['currency'])"
     curl -sf -b "$jar" "$base/api/members" | python -c "import sys,json; print('members', sorted(m['username'] for m in json.load(sys.stdin)))"
+    curl -sf -b "$jar" "$base/api/helpers?month=$(date +%Y-%m)" | python -c "import sys,json; print('helpers', sorted((h['name'], h['terms']['amount'], h['terms']['from_month']) for h in json.load(sys.stdin)))"
+    curl -sf -b "$jar" "$base/api/helpers?month=$(date +%Y-%m)" | python -c "import sys,json; print('expected this month Rs {:,.0f}'.format(sum(h['estimate']['amount'] for h in json.load(sys.stdin))/100))"
   }
 }
 
@@ -56,7 +58,7 @@ login "$COPY" "http://127.0.0.1:$PORT" || { echo "   could not sign in to the re
 fingerprint "$COPY" "http://127.0.0.1:$PORT" > "$WORK/copy.txt"
 sed 's/^/   /' "$WORK/copy.txt"
 if diff -u "$WORK/live.txt" "$WORK/copy.txt"; then
-  printf '\nRESTORE OK: the backup holds the same family and members.\n'
+  printf '\nRESTORE OK: the backup holds the same family, members and helpers.\n'
 else
   printf '\nRESTORE DIFFERS (see above). Something changed between the backup and the check, or the backup is wrong.\n'
   exit 1

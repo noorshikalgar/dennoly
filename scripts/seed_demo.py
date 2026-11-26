@@ -1,6 +1,6 @@
 """Fills an EMPTY Dennoly with a believable family, for trying it out and for
-screenshots. For now that is the family itself; helpers, attendance and
-deliveries join as those sections are built. Never point it at real data.
+screenshots: the family, and the people who work for the home. Never point
+it at real data.
 
     python scripts/seed_demo.py [base-url]      (default http://127.0.0.1:8891)
 
@@ -11,6 +11,7 @@ import http.cookiejar
 import json
 import sys
 import urllib.request
+import uuid
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8891").rstrip("/")
 
@@ -39,4 +40,30 @@ me = asha.call("POST", "/setup", {"username": "asha", "display_name": "Asha Kulk
                                    "locale": "en", "household": "Kulkarni family"})
 r = asha.call("POST", "/admin/users", {"username": "rohan", "display_name": "Rohan Kulkarni", "password": "demo-password-2"})
 rohan.call("POST", "/auth/login", {"username": "rohan", "password": "demo-password-2"})
+
+# Week offs as bits: Monday 1, Tuesday 2, Wednesday 4, ... Sunday 64.
+SUN, TUE = 64, 2
+EVERY_DAY_BUT_WED_SAT = 0b1111111 & ~(4 | 32)
+helpers = [
+    ("Sunita Jadhav", "maid", "98220 11223", "2024-06-03", "Comes at 7. Dishes, floors and dusting.",
+     [("2024-06", "monthly", 500000, SUN, 2, None), ("2026-04", "monthly", 600000, SUN, 2, None)]),
+    ("Lata Pawar", "cook", "98901 44556", "2025-01-06", "Breakfast and dinner. No onion on Tuesdays.",
+     [("2025-01", "monthly", 800000, SUN, 2, 40000), ("2026-04", "monthly", 850000, SUN, 2, 40000)]),
+    ("Ramesh Shinde", "driver", "97654 77889", "2025-08-01", None,
+     [("2025-08", "monthly", 1500000, TUE, 2, 70000)]),
+    ("Kavita", "cleaner", "", "2026-09-01", "Bathrooms and balcony, Wednesday and Saturday.",
+     [("2026-09", "per_visit", 35000, EVERY_DAY_BUT_WED_SAT, 0, None)]),
+]
+for name, work, phone, start, note, terms in helpers:
+    hid = str(uuid.uuid4())
+    first, *changes = terms
+
+    def t(row):
+        return {"pay_kind": row[1], "amount": row[2], "week_offs": row[3], "paid_leaves": row[4], "extra_rate": row[5]}
+
+    asha.call("PUT", f"/helpers/{hid}", {"name": name, "work": work, "phone": phone or None, "start_date": start,
+                                         "note": note, "terms": t(first)})
+    for row in changes:
+        asha.call("PUT", f"/helpers/{hid}/terms/{row[0]}", t(row))
+
 print(f"Demo family ready at {BASE}: sign in as asha / demo-password-1 or rohan / demo-password-2.")

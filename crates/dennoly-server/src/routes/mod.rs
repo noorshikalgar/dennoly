@@ -1,13 +1,14 @@
 //! The HTTP API, mounted under `/api`.
 
 use axum::Router;
-use axum::routing::{get, patch, post};
+use axum::routing::{get, patch, post, put};
 use tower_http::compression::CompressionLayer;
 
 use crate::state::AppState;
 
 mod account;
 mod admin;
+mod helpers;
 
 pub fn api() -> Router<AppState> {
     Router::new()
@@ -19,6 +20,9 @@ pub fn api() -> Router<AppState> {
         .route("/me/password", post(account::change_password))
         .route("/me/progress", get(account::progress))
         .route("/members", get(account::members))
+        .route("/helpers", get(helpers::list))
+        .route("/helpers/{id}", get(helpers::get_one).put(helpers::put).delete(helpers::remove))
+        .route("/helpers/{id}/terms/{month}", put(helpers::put_terms).delete(helpers::remove_terms))
         .route("/admin/users", get(admin::list).post(admin::create))
         .route("/admin/users/{id}", patch(admin::update).delete(admin::remove))
         .route("/admin/settings", patch(admin::update_settings))
