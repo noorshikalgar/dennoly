@@ -1,4 +1,4 @@
-import type { AdminUser, BackupFile, BackupInfo, Helper, HelperInput, Me, Member, Progress, Terms } from './types';
+import type { AdminUser, BackupFile, BackupInfo, DayMark, Helper, HelperInput, Me, Member, Progress, Terms } from './types';
 
 export class ApiError extends Error {
 	constructor(
@@ -56,6 +56,8 @@ export const api = {
 	deleteHelper: (id: string) => del(`/helpers/${id}`),
 	saveTerms: (id: string, month: string, b: Terms) => put<Helper>(`/helpers/${id}/terms/${month}`, b),
 	deleteTerms: (id: string, month: string) => del<Helper>(`/helpers/${id}/terms/${month}`),
+
+	attendance: (month: string, helper?: string) => get<DayMark[]>(`/attendance?${query({ month, helper })}`),
 
 	adminUsers: () => get<AdminUser[]>('/admin/users'),
 	adminCreate: (b: { username: string; display_name: string; password: string; role: string; locale?: string }) =>

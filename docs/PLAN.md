@@ -72,11 +72,14 @@ Each phase is built on its own branch, tested end to end, and merged into main.
   page and Home; one tap to call or open their WhatsApp chat.
 - Only an admin adds helpers or changes pay; everyone sees them.
 
-### Phase 2: attendance
+### Phase 2: attendance (done)
 - **Today** screen: everyone expected today, each with one tap for *absent*,
   *half day* or *extra*. Nothing to do on a normal day.
 - A month calendar per helper: week offs greyed, exceptions marked, a note per day.
-- Marks work offline and sync later.
+- Marks work offline and sync later; waiting marks show as if sent.
+- Leave can be marked up to 90 days ahead (told in advance). Absent or half
+  day on a week off is refused; coming on a week off is an extra.
+- The calendar counts leave against paid leaves (in half days) as you mark.
 
 ### Phase 3: helper money and the salary slip
 - Advances (deducted at the next month end), loans (repaid in instalments

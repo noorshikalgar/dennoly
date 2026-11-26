@@ -8,6 +8,7 @@ use crate::state::AppState;
 
 mod account;
 mod admin;
+mod attendance;
 mod helpers;
 
 pub fn api() -> Router<AppState> {
@@ -22,6 +23,8 @@ pub fn api() -> Router<AppState> {
         .route("/members", get(account::members))
         .route("/helpers", get(helpers::list))
         .route("/helpers/{id}", get(helpers::get_one).put(helpers::put).delete(helpers::remove))
+        .route("/helpers/{id}/days/{day}", put(attendance::put).delete(attendance::remove))
+        .route("/attendance", get(attendance::list))
         .route("/helpers/{id}/terms/{month}", put(helpers::put_terms).delete(helpers::remove_terms))
         .route("/admin/users", get(admin::list).post(admin::create))
         .route("/admin/users/{id}", patch(admin::update).delete(admin::remove))

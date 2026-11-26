@@ -73,6 +73,31 @@ export interface Estimate {
 	amount: Paise;
 }
 
+/** A month's days for one helper; leave and visits in half days. */
+export interface MonthDays {
+	employed_days: number;
+	working_days: number;
+	absent: number;
+	half: number;
+	extra: number;
+	leave_halves: number;
+	paid_halves: number;
+	unpaid_halves: number;
+	visit_halves: number;
+}
+
+export type MarkKind = 'absent' | 'half' | 'extra';
+
+/** A day that was not a normal working day. */
+export interface DayMark {
+	helper_id: string;
+	date: string;
+	kind: MarkKind;
+	note: string | null;
+	marked_by: string | null;
+	marked_at: string;
+}
+
 export interface Helper {
 	id: string;
 	name: string;
@@ -86,6 +111,8 @@ export interface Helper {
 	active: boolean;
 	terms: TermsFrom;
 	estimate: Estimate;
+	/** The asked month's attendance, counted. */
+	days: MonthDays;
 	history?: TermsFrom[];
 	created_at: string;
 	updated_at: string;

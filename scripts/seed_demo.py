@@ -12,6 +12,7 @@ import json
 import sys
 import urllib.request
 import uuid
+from datetime import date, timedelta
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8891").rstrip("/")
 
@@ -54,8 +55,10 @@ helpers = [
     ("Kavita", "cleaner", "", "2026-09-01", "Bathrooms and balcony, Wednesday and Saturday.",
      [("2026-09", "per_visit", 35000, EVERY_DAY_BUT_WED_SAT, 0, None)]),
 ]
+ids = {}
 for name, work, phone, start, note, terms in helpers:
     hid = str(uuid.uuid4())
+    ids[name] = (hid, terms[-1][3])
     first, *changes = terms
 
     def t(row):
@@ -65,5 +68,49 @@ for name, work, phone, start, note, terms in helpers:
                                          "note": note, "terms": t(first)})
     for row in changes:
         asha.call("PUT", f"/helpers/{hid}/terms/{row[0]}", t(row))
+
+
+# Attendance: a few days that were not normal, last month and this month so far.
+def working_days(offs, month_offset):
+    t = date.today()
+    first = (t.replace(day=1) - timedelta(days=1)).replace(day=1) if month_offset else t.replace(day=1)
+    d, out = first, []
+    while d.month == first.month and d < t:
+        if not offs & (1 << d.weekday()):
+            out.append(d)
+        d += timedelta(days=1)
+    return out
+
+
+def off_days(offs, month_offset):
+    t = date.today()
+    first = (t.replace(day=1) - timedelta(days=1)).replace(day=1) if month_offset else t.replace(day=1)
+    d, out = first, []
+    while d.month == first.month and d < t:
+        if offs & (1 << d.weekday()):
+            out.append(d)
+        d += timedelta(days=1)
+    return out
+
+
+def mark(name, day, kind, note=None):
+    hid, _ = ids[name]
+    asha.call("PUT", f"/helpers/{hid}/days/{day}", {"kind": kind, "note": note})
+
+
+for back in (1, 0):
+    sunita = working_days(ids["Sunita Jadhav"][1], back)
+    lata = working_days(ids["Lata Pawar"][1], back)
+    ramesh_off = off_days(ids["Ramesh Shinde"][1], back)
+    if len(sunita) > 12:
+        mark("Sunita Jadhav", sunita[4], "absent", "Fever")
+        mark("Sunita Jadhav", sunita[5], "absent", "Fever")
+        mark("Sunita Jadhav", sunita[11], "half")
+    if back and len(sunita) > 18:
+        mark("Sunita Jadhav", sunita[18], "absent", "Village wedding")
+    if len(lata) > 8:
+        mark("Lata Pawar", lata[8], "half", "Left early")
+    if ramesh_off:
+        mark("Ramesh Shinde", ramesh_off[0], "extra", "Airport drop")
 
 print(f"Demo family ready at {BASE}: sign in as asha / demo-password-1 or rohan / demo-password-2.")
