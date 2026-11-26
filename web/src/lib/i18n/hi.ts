@@ -76,7 +76,7 @@ export const hi: Record<MessageKey, string> = {
 	'admin.resetPassword': 'पासवर्ड रीसेट करें',
 	'admin.newPasswordFor': '{name} के लिए नया पासवर्ड',
 	'admin.passwordReset': 'पासवर्ड रीसेट हो गया। {name} हर जगह से साइन आउट कर दिए गए हैं।',
-	'admin.deleteConfirm': '{name} और उनकी निजी एंट्री हटाएँ? परिवार की एंट्री बनी रहेंगी। यह वापस नहीं होगा।',
+	'admin.deleteConfirm': "{name} का खाता हटाएँ? उन्होंने जो दर्ज किया या चुकाया, वह बना रहेगा। यह वापस नहीं होगा।",
 	'admin.added': '{name} जोड़े गए',
 	'admin.you': 'आप',
 
@@ -179,7 +179,6 @@ export const hi: Record<MessageKey, string> = {
 	'helpers.emptyBody': "बाई, खाना बनाने वाले, ड्राइवर या मदद करने वाले किसी को भी जोड़ें। वेतन एक बार तय करें; महीने का हिसाब Dennoly करेगा।",
 	'helpers.emptyMember': "जब एडमिन घर में काम करने वालों को जोड़ेंगे, वे यहाँ दिखेंगे।",
 	'helpers.expected': "{month} में अनुमानित",
-	'helpers.expectedShort': "अनुमानित",
 	'helpers.countN': "सहायक: {n}",
 	'helpers.upcoming': "जल्द शुरू होंगे",
 	'helpers.former': "अब काम नहीं करते",
@@ -245,9 +244,6 @@ export const hi: Record<MessageKey, string> = {
 	'helpers.fromJoining': "शुरुआत से, {month}",
 	'helpers.fromMonthN': "{month} से",
 	'helpers.now': "अभी",
-	'helpers.workingDays': "काम के दिन",
-	'helpers.weekOffDays': "साप्ताहिक छुट्टी",
-	'helpers.estimateHint': "अगर सब सामान्य रहे। छुट्टी, ज़्यादा काम और एडवांस महीने के आख़िर में गिने जाते हैं।",
 	'start.helper': "पहला सहायक जोड़ें",
 	'start.helperHint': "उनका वेतन, साप्ताहिक छुट्टी और सवेतन छुट्टियाँ।",
 
@@ -488,6 +484,17 @@ export const hi: Record<MessageKey, string> = {
 	'share.sameAsMine': "भेजने वाले की भाषा",
 	'share.slipLanguage': "उनकी पर्ची की भाषा",
 	'share.billLanguage': "बिल की भाषा",
+
+	'nav.year': "साल",
+	'year.title': "साल {year}",
+	'year.heading': "साल भर",
+	'year.subtitle': "हर सहायक का वेतन और छुट्टी, और हर डिलीवरी, महीने दर महीने।",
+	'year.empty': "इस साल कुछ नहीं।",
+	'year.leave': "नहीं आए {absent} · आधे {half} · ज़्यादा {extra}",
+	'year.paidOf': "{paid} दिया",
+	'year.month': "महीना",
+	'year.amount': "रक़म",
+	'year.see': "पूरा साल देखें",
 
 	'errors.generic': 'कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।',
 	'errors.network': 'सर्वर से संपर्क नहीं हो पा रहा। अपना कनेक्शन देखें।'

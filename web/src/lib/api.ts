@@ -1,4 +1,4 @@
-import type { AdminUser, BackupFile, BackupInfo, DayMark, Delivery, DeliveryInput, Helper, HelperInput, Me, Member, MoneyItem, MoneyKind, PaidBy, Progress, SlipView, Terms, Usual } from './types';
+import type { AdminUser, BackupFile, BackupInfo, DayMark, Delivery, DeliveryInput, Helper, HelperInput, Me, Member, MoneyItem, MoneyKind, PaidBy, Progress, SlipView, Terms, Usual, YearView } from './types';
 
 export class ApiError extends Error {
 	constructor(
@@ -76,6 +76,7 @@ export const api = {
 	deleteUsual: (id: string, from: string) => del<Delivery>(`/deliveries/${id}/usual/${from}`),
 	payDelivery: (id: string, month: string, b: { paid_on: string; method: PaidBy }) => put<Delivery>(`/deliveries/${id}/payments/${month}`, b),
 	reopenDelivery: (id: string, month: string) => del<Delivery>(`/deliveries/${id}/payments/${month}`),
+	year: (year: number) => get<YearView>(`/year?${query({ year })}`),
 	bills: (month: string) => get<Delivery[]>(`/bills?${query({ month })}`),
 
 	adminUsers: () => get<AdminUser[]>('/admin/users'),

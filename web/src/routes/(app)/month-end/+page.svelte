@@ -173,6 +173,7 @@
 			<div class="flex flex-wrap gap-2 mt-3">
 				<a class="btn-outline" href="/api/export/payments.csv?from={month}&to={month}" download><Download size={16} />{monthLabel(month)}</a>
 				<a class="btn-outline" href="/api/export/payments.csv?from={year}-01&to={year}-12" download><Download size={16} />{t('mend.wholeYear', { year })}</a>
+				<a class="btn-ghost" href="/year">{t('year.see')}</a>
 			</div>
 		</section>
 	{/if}

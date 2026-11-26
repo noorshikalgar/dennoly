@@ -287,6 +287,33 @@ export interface DeliveryInput {
 	usual?: Usual;
 }
 
+// ---- The year -------------------------------------------------------------------
+
+export interface YearView {
+	year: number;
+	months: string[];
+	helpers: {
+		id: string;
+		name: string;
+		color: string;
+		total: Paise;
+		paid: Paise;
+		absent: number;
+		half: number;
+		extra: number;
+		months: { month: string; total: Paise; paid: boolean; absent: number; half: number; extra: number }[];
+	}[];
+	deliveries: {
+		id: string;
+		name: string;
+		kind: DeliveryKind;
+		unit: Unit;
+		total: Paise;
+		units: number;
+		months: { month: string; total: Paise; units: number; paid: boolean }[];
+	}[];
+}
+
 // ---- Backups -----------------------------------------------------------------
 
 export interface BackupFile {

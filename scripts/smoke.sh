@@ -485,6 +485,40 @@ expect 400 "more than ten years at once" "$MEMBER" GET "/api/export/payments.csv
 expect 400 "a month that is not one" "$MEMBER" GET "/api/export/payments.csv?from=2026-13"
 expect 401 "the export needs a signed-in member" "$ANON" GET /api/export/payments.csv
 
+# --- edge cases ----------------------------------------------------------------------
+# Leela leaves on 15 October owing ₹7,000 of a loan: her last slip takes it all back.
+LEELA=$(uuid)
+api "$ADMIN" PUT "/api/helpers/$LEELA" '{"name":"Leela","work":"cook","start_date":"2025-01-01","terms":{"pay_kind":"monthly","amount":600000,"week_offs":64,"paid_leaves":2}}' > /dev/null
+api "$ADMIN" PUT "/api/helpers/$LEELA/money/$(uuid)" '{"kind":"loan","date":"2026-09-01","amount":1000000,"instalment":300000}' > /dev/null
+api "$ADMIN" PUT "/api/helpers/$LEELA" '{"name":"Leela","work":"cook","start_date":"2025-01-01","end_date":"2026-10-15"}' > /dev/null
+api "$MEMBER" GET "/api/helpers/$LEELA/slip?month=2026-10" | python -c "
+import sys,json; s=json.load(sys.stdin)['slip']
+assert s['base']==290323 and [(r['amount'],r['remaining']) for r in s['recoveries']]==[(700000,0)], s
+assert s['total']==-409700, s['total']
+" || fail "final slip"
+ok "leaving mid-month: half a month's pay, and the rest of the loan comes back in full"
+P=$(api "$ADMIN" PUT "/api/helpers/$LEELA/payouts/2026-10" "{\"paid_on\":\"$TODAY\",\"method\":\"cash\"}")
+[ "$(echo "$P" | jget "['payout']['amount']")" = "0" ] && [ "$(echo "$P" | jget "['payout']['carried']")" = "None" ] || fail "final carry: $P"
+ok "a last month that ends owing is not carried into a month they will not work"
+expect 409 "a delivery's unit cannot change once a bill is paid" "$ADMIN" PUT "/api/deliveries/$MILK" '{"name":"Gokul cow milk","kind":"milk","unit":"packet","price_kind":"per_unit","start_date":"2025-01-01"}'
+
+# --- the year ----------------------------------------------------------------------------
+api "$MEMBER" GET "/api/year?year=2026" | python -c "
+import sys,json,datetime; y=json.load(sys.stdin)
+now=datetime.date.today()
+assert y['months'][0]=='2026-01' and len(y['months'])==(12 if now.year>2026 else now.month), y['months']
+h={x['name']:x for x in y['helpers']}
+m=h['Meena tai']; nov=[x for x in m['months'] if x['month']=='2026-11'][0]
+assert nov['total']==450000 and nov['paid'] and nov['absent']==4 and nov['half']==1, nov
+assert m['paid']==450000 and m['total']>=m['paid'], m
+assert 'Leela' in h and [x['month'] for x in h['Leela']['months']][-1]=='2026-10', h['Leela']['months'][-1]
+d={x['name']:x for x in y['deliveries']}
+assert [x for x in d['Gokul cow milk']['months'] if x['month']=='2026-11'][0]=={'month':'2026-11','total':166300,'units':26500,'paid':True}, d['Gokul cow milk']['months'][-2:]
+" || fail "year"
+ok "the year: each helper's months with pay and leave, each delivery's bills and quantities"
+expect 400 "a year still to come" "$MEMBER" GET "/api/year?year=2099"
+expect 400 "a year long ago" "$MEMBER" GET "/api/year?year=1066"
+
 # --- backups ------------------------------------------------------------------
 expect 403 "only an admin sees backups" "$MEMBER" GET /api/admin/backups
 expect 403 "only an admin takes backups" "$MEMBER" POST /api/admin/backups

@@ -26,7 +26,8 @@ RUN apt-get update \
  && mkdir -p /data && chown dennoly /data
 COPY --from=server /src/target/release/dennoly /usr/local/bin/dennoly
 COPY --from=web /src/web/build /app/web
-ENV DENNOLY_DATA_DIR=/data \
+# India by default; "today" decides what can be marked and paid. Override with TZ.
+ENV TZ=Asia/Kolkata \n    DENNOLY_DATA_DIR=/data \
     DENNOLY_WEB_DIR=/app/web \
     DENNOLY_BIND=0.0.0.0:8890 \
     RUST_LOG=dennoly=info,tower_http=warn

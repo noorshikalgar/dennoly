@@ -148,9 +148,6 @@ pub async fn put(
     if date < start || end.is_some_and(|e| date > e) {
         return Err(AppError::bad("they did not work for the household on that date"));
     }
-    if end.is_some_and(|e| item.last_month() > Month::of(e)) {
-        return Err(AppError::bad("it would still be coming back after they left"));
-    }
 
     let mut tx = state.db.begin().await?;
     let owner: Option<String> = sqlx::query_scalar("SELECT helper_id FROM helper_money WHERE id = ?").bind(&mid).fetch_optional(&mut *tx).await?;
@@ -230,7 +227,7 @@ pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path((id, 
 
 #[derive(Serialize)]
 pub struct PayoutDto {
-    amount: i64,
+    pub(super) amount: i64,
     paid_on: NaiveDate,
     method: String,
     paid_by: Option<String>,
@@ -242,8 +239,8 @@ pub struct PayoutDto {
 #[derive(Serialize)]
 pub struct SlipDto {
     helper_id: String,
-    slip: Slip,
-    payout: Option<PayoutDto>,
+    pub(super) slip: Slip,
+    pub(super) payout: Option<PayoutDto>,
 }
 
 #[derive(FromRow)]
@@ -258,7 +255,7 @@ struct PayoutRow {
 }
 
 /// The slip of a month as it stands (or as it was paid).
-async fn slip_of(state: &AppState, id: &str, month: Month) -> AppResult<SlipDto> {
+pub(super) async fn slip_of(state: &AppState, id: &str, month: Month) -> AppResult<SlipDto> {
     let paid: Option<PayoutRow> = sqlx::query_as(
         "SELECT p.amount, p.paid_on, p.method, p.slip, p.paid_by, p.paid_at, m.amount AS carried
          FROM payouts p LEFT JOIN helper_money m ON m.id = p.carried_id WHERE p.helper_id = ? AND p.month = ?",
@@ -295,7 +292,8 @@ async fn compute(state: &AppState, id: &str, month: Month) -> AppResult<Slip> {
     let marks = super::attendance::marks_in(&state.db, month, Some(id)).await?.remove(id).unwrap_or_default();
     let days = attendance::month_days(month, start, end, &terms, &marks);
     let money = items_of(&state.db, id).await?;
-    Ok(settle::slip(month, &terms, days, &money))
+    let last = end.is_some_and(|e| Month::of(e) == month);
+    Ok(settle::slip(month, &terms, days, &money, last))
 }
 
 #[derive(Deserialize)]
@@ -366,11 +364,14 @@ pub async fn pay(
         return Err(AppError::Conflict("that month is already paid".into()));
     }
     let slip = compute(&state, &id, month).await?;
+    let (_, end) = helper_dates(&state, &id).await?;
+    let leaving = end.is_some_and(|e| Month::of(e) == month);
     let mut tx = state.db.begin().await?;
     let now = now_ms();
     // More came off than was earned: what is still owed becomes an advance
-    // that comes back next month.
-    let carried_id = if slip.total < 0 {
+    // that comes back next month (unless this is their last month: then
+    // the slip just says what they still owe).
+    let carried_id = if slip.total < 0 && !leaving {
         let cid = new_id();
         sqlx::query(
             "INSERT INTO helper_money (id, helper_id, date, kind, amount, month, instalment, note, created_by, created_at, updated_at)
@@ -431,4 +432,75 @@ pub async fn reopen(State(state): State<AppState>, _admin: AdminUser, Path((id, 
     }
     tx.commit().await?;
     Ok(Json(slip_of(&state, &id, month).await?))
+}
+
+// ---- the year ------------------------------------------------------------------------------
+
+#[derive(Serialize)]
+pub struct YearMonth {
+    month: Month,
+    total: i64,
+    paid: bool,
+    absent: u32,
+    half: u32,
+    extra: u32,
+}
+
+#[derive(Serialize)]
+pub struct YearHelper {
+    id: String,
+    name: String,
+    color: String,
+    months: Vec<YearMonth>,
+    /// What the slips add up to (paid ones as paid, open ones as they stand).
+    total: i64,
+    paid: i64,
+    absent: u32,
+    half: u32,
+    extra: u32,
+}
+
+/// Everyone who worked in `months`: their slip month by month.
+pub(super) async fn year_rows(state: &AppState, months: &[Month]) -> AppResult<Vec<YearHelper>> {
+    let (Some(first), Some(last)) = (months.first(), months.last()) else { return Ok(vec![]) };
+    let rows: Vec<(String, String, String, String, Option<String>)> = sqlx::query_as(
+        "SELECT id, name, color, start_date, end_date FROM helpers WHERE start_date <= ? AND (end_date IS NULL OR end_date >= ?)
+         ORDER BY name COLLATE NOCASE",
+    )
+    .bind(last.last_day().to_string())
+    .bind(first.first_day().to_string())
+    .fetch_all(&state.db)
+    .await?;
+    let mut out = Vec::new();
+    for (id, name, color, start, end) in rows {
+        let start = parse_date(&start).ok_or_else(|| AppError::Internal(anyhow::anyhow!("stored helper does not parse")))?;
+        let end = end.as_deref().and_then(parse_date);
+        let mut ms = Vec::new();
+        for &m in months {
+            if dennoly_core::helper::employed_days(m, start, end) == 0 {
+                continue;
+            }
+            let s = slip_of(state, &id, m).await?;
+            ms.push(YearMonth {
+                month: m,
+                total: s.payout.as_ref().map_or(s.slip.total, |p| p.amount),
+                paid: s.payout.is_some(),
+                absent: s.slip.days.absent,
+                half: s.slip.days.half,
+                extra: s.slip.days.extra,
+            });
+        }
+        out.push(YearHelper {
+            total: ms.iter().map(|m| m.total).sum(),
+            paid: ms.iter().filter(|m| m.paid).map(|m| m.total).sum(),
+            absent: ms.iter().map(|m| m.absent).sum(),
+            half: ms.iter().map(|m| m.half).sum(),
+            extra: ms.iter().map(|m| m.extra).sum(),
+            id,
+            name,
+            color,
+            months: ms,
+        });
+    }
+    Ok(out)
 }
