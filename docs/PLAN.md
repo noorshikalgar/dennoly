@@ -118,11 +118,14 @@ Each phase is built on its own branch, tested end to end, and merged into main.
 - Each helper and vendor can have their own slip language; the share sheet
   starts in it and can switch.
 
-### Phase 6: release
+### Phase 6: release (done)
 - Year view per helper (days worked, leaves, paid in total) and per item.
 - Full Hindi and Marathi review, mobile and accessibility audit.
 - Docker image, pen test and restore drill covering every section, README,
   screenshots, the three-language website.
+- Edge cases: leaving with a loan (the last slip takes the rest), a negative
+  last slip (not carried), a delivery's unit locked once billed, the time zone
+  in the image ("today" after midnight in India).
 
 ## Data model
 

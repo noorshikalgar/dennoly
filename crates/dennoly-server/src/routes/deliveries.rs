@@ -64,7 +64,7 @@ struct ItemRow {
 const ITEM_COLUMNS: &str = "id, name, kind, unit, vendor, vendor_phone, price_kind, start_date, end_date, note, language, updated_at";
 
 /// Everything about one item that its bill needs.
-struct Loaded {
+pub(super) struct Loaded {
     row: ItemRow,
     start: NaiveDate,
     end: Option<NaiveDate>,
@@ -75,7 +75,7 @@ struct Loaded {
 }
 
 impl Loaded {
-    fn bill(&self, month: Month) -> Bill {
+    pub(super) fn bill(&self, month: Month) -> Bill {
         let pauses: Vec<Pause> = self.pauses.iter().map(|(_, p, _)| *p).collect();
         let item = Item { start: self.start, end: self.end, history: &self.history, pauses: &pauses, changes: &self.changes };
         delivery::bill(month, self.price_kind, &item)
@@ -87,7 +87,7 @@ impl Loaded {
     }
 }
 
-async fn load(db: &sqlx::SqlitePool, id: &str) -> AppResult<Loaded> {
+pub(super) async fn load(db: &sqlx::SqlitePool, id: &str) -> AppResult<Loaded> {
     let row: ItemRow = sqlx::query_as(&format!("SELECT {ITEM_COLUMNS} FROM delivery_items WHERE id = ?"))
         .bind(id)
         .fetch_optional(db)
@@ -170,7 +170,7 @@ pub struct TodayDto {
 
 #[derive(Serialize)]
 pub struct PaymentDto {
-    amount: i64,
+    pub(super) amount: i64,
     paid_on: NaiveDate,
     method: String,
     paid_by: Option<String>,
@@ -209,7 +209,7 @@ pub struct DeliveryDto {
 }
 
 /// The stored bill of a paid month, if it is paid.
-async fn payment_of(db: &sqlx::SqlitePool, id: &str, month: Month) -> AppResult<Option<(Bill, PaymentDto)>> {
+pub(super) async fn payment_of(db: &sqlx::SqlitePool, id: &str, month: Month) -> AppResult<Option<(Bill, PaymentDto)>> {
     let row: Option<(i64, String, String, String, Option<String>, i64)> =
         sqlx::query_as("SELECT amount, paid_on, method, bill, paid_by, paid_at FROM delivery_payments WHERE item_id = ? AND month = ?")
             .bind(id)
@@ -390,8 +390,8 @@ pub async fn put(
     let usual = req.usual.as_ref().map(UsualIn::checked).transpose()?;
     let now = now_ms();
     let mut tx = state.db.begin().await?;
-    let old: Option<(String, Option<String>, String)> =
-        sqlx::query_as("SELECT start_date, end_date, price_kind FROM delivery_items WHERE id = ?").bind(&id).fetch_optional(&mut *tx).await?;
+    let old: Option<(String, Option<String>, String, String)> =
+        sqlx::query_as("SELECT start_date, end_date, price_kind, unit FROM delivery_items WHERE id = ?").bind(&id).fetch_optional(&mut *tx).await?;
     match old {
         None => {
             let usual = usual.ok_or_else(|| AppError::bad("a new delivery needs its usual quantity and price"))?;
@@ -417,7 +417,7 @@ pub async fn put(
             .await?;
             upsert_usual(&mut tx, &id, start, &usual).await?;
         }
-        Some((old_start, old_end, old_kind)) => {
+        Some((old_start, old_end, old_kind, old_unit)) => {
             let history: Vec<(String, i64, i64, i64)> =
                 sqlx::query_as("SELECT from_date, qty, days, price FROM delivery_usual WHERE item_id = ? ORDER BY from_date")
                     .bind(&id)
@@ -433,6 +433,8 @@ pub async fn put(
                 if (old_start != start && touches(old_start.min(start)))
                     || (old_end != end && touches(old_end.unwrap_or(far).min(end.unwrap_or(far))))
                     || old_kind != price_kind.as_str()
+                    // Quantities are kept in thousandths of the unit: a new unit would change old bills.
+                    || old_unit != req.unit
                     || usual.is_some_and(|u| first.is_some_and(|f| f != u) && dates.first().is_some_and(|d| touches(*d)))
                 {
                     return Err(locked());
@@ -713,4 +715,62 @@ pub async fn reopen(State(state): State<AppState>, _admin: AdminUser, Path((id, 
     }
     let l = load(&state.db, &id).await?;
     Ok(Json(to_dto(&state.db, l, month, true).await?))
+}
+
+// ---- the year ------------------------------------------------------------------------------
+
+#[derive(Serialize)]
+pub struct YearMonth {
+    month: Month,
+    total: i64,
+    units: u64,
+    paid: bool,
+}
+
+#[derive(Serialize)]
+pub struct YearDelivery {
+    id: String,
+    name: String,
+    kind: String,
+    unit: String,
+    months: Vec<YearMonth>,
+    total: i64,
+    units: u64,
+}
+
+/// Each item running in `months`: its bill month by month (as paid, or as it stands).
+pub(super) async fn year_rows(db: &sqlx::SqlitePool, months: &[Month]) -> AppResult<Vec<YearDelivery>> {
+    let (Some(first), Some(last)) = (months.first(), months.last()) else { return Ok(vec![]) };
+    let ids: Vec<String> = sqlx::query_scalar(
+        "SELECT id FROM delivery_items WHERE start_date <= ? AND (end_date IS NULL OR end_date >= ?) ORDER BY name COLLATE NOCASE",
+    )
+    .bind(last.last_day().to_string())
+    .bind(first.first_day().to_string())
+    .fetch_all(db)
+    .await?;
+    let mut out = Vec::new();
+    for id in ids {
+        let l = load(db, &id).await?;
+        let mut rows = Vec::new();
+        for &m in months {
+            if l.start > m.last_day() || l.end.is_some_and(|e| e < m.first_day()) {
+                continue;
+            }
+            let (bill, paid) = match payment_of(db, &id, m).await? {
+                Some((b, _)) => (b, true),
+                None => (l.bill(m), false),
+            };
+            rows.push(YearMonth { month: m, total: bill.total, units: bill.units, paid });
+        }
+        out.push(YearDelivery {
+            total: rows.iter().map(|r| r.total).sum(),
+            units: rows.iter().map(|r| r.units).sum(),
+            id,
+            name: l.row.name,
+            kind: l.row.kind,
+            unit: l.row.unit,
+            months: rows,
+        });
+    }
+    Ok(out)
 }

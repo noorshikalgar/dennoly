@@ -53,6 +53,17 @@ export function amountInputValue(paise: Paise): string {
 	return rest ? `${rupees}.${String(rest).padStart(2, '0').replace(/0$/, '')}` : String(rupees);
 }
 
+/**
+ * A message in the digits of the language in use: Marathi writes numbers in
+ * Devanagari (₹४,७००), so "6, 7 Nov" must become "६, ७" there too.
+ */
+export function localDigits(text: string): string {
+	const zero = new Intl.NumberFormat(intl()).format(0);
+	if (zero === '0') return text;
+	const base = zero.codePointAt(0)!;
+	return text.replace(/[0-9]/g, (d) => String.fromCodePoint(base + Number(d)));
+}
+
 // ---- dates and months --------------------------------------------------------
 
 /** Today as YYYY-MM-DD in the device's own time zone. */

@@ -63,6 +63,9 @@ describe('the slip', () => {
 		const text = inLocale('mr', () => slipText('मीना', readme, [], null, null));
 		expect(text).toContain('पगार');
 		expect(text).toContain('*द्यायचे: ₹४,७००*');
+		const marked = inLocale('mr', () => slipText('मीना', readme, [mark('2026-11-06', 'absent'), mark('2026-11-07', 'absent')], null, null));
+		expect(marked).toContain('आले नाहीत: ६, ७ नोव्हें');
+		expect(marked).not.toMatch(/[0-9]/);
 		expect(i18n.locale).toBe('en');
 		expect(t('slip.salary')).toBe('Salary');
 	});

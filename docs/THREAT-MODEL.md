@@ -4,10 +4,8 @@ What Dennoly protects, from whom, and how. Read this before putting Dennoly
 on the internet. Each claim points to the check that tests it
 ([SECURITY-CHECKS.md](SECURITY-CHECKS.md)).
 
-Dennoly is being built in phases ([PLAN.md](PLAN.md)). This document covers
-what exists today (accounts, members, settings, backups) and states the rules
-the coming sections must follow. Each section adds its own attacks to
-`scripts/pentest.sh` before it is merged.
+Every section of Dennoly (helpers, attendance, money, deliveries, month end)
+added its own attacks to `scripts/pentest.sh` before it was merged.
 
 ## What there is to protect
 
@@ -15,8 +13,9 @@ the coming sections must follow. Each section adds its own attacks to
 |---|---|
 | **Helpers' and vendors' details** | Names, phone numbers, pay, advances and loans of people outside the family who never signed up for an app. Private to the household. |
 | **The household's records** | Attendance, deliveries, slips and payments: when the house is empty (pauses for travel), who comes when. Private to the family. |
+| **Paid months** | A slip or bill that was paid is a record both sides rely on. It must not change quietly afterwards. |
 | **Accounts** | Passwords and sign-in sessions. Taking one over means reading and changing the household's data. |
-| **Backups and exports** | Copies of the data outside the app: database snapshots (admins) and, later, CSV files. |
+| **Backups and exports** | Copies of the data outside the app: database snapshots (admins) and the payments CSV. |
 | **The server** | The computer Dennoly runs on, usually inside someone's home network. |
 
 ## Who might attack
@@ -47,8 +46,9 @@ message that a family member chooses to send.
   encryption on the server if that matters to you.
 - **The family shares one household.** Every member sees the same helpers and
   deliveries; that is the point of the app. Roles separate who may *change*
-  things: the admin manages accounts, settings and backups (and, once built,
-  helpers' pay terms and reopening a paid month).
+  things: the admin manages accounts, settings and backups, adds helpers and
+  deliveries, changes pay and prices, gives advances and loans, and pays.
+  Any member can mark a day, change a delivery's quantity or pause it.
 
 ## Threats and what stops them
 
@@ -73,20 +73,34 @@ message that a family member chooses to send.
 - Account, setting and backup endpoints require the admin role on the server;
   a member cannot give themselves the role through their profile. *Checks: 8
   admin checks.*
-- Coming with the sections: changing a helper's pay terms and reopening a paid
-  month are admin-only; a paid month's slip is stored as it was sent and
-  cannot be quietly rewritten.
+- Helpers, pay, money, deliveries, prices and payments are admin-only to
+  change; a member gets 403. *Checks: helpers, money, deliveries groups.*
+
+### Changing what was paid
+
+- When a month is paid, its slip or bill is stored as it was (JSON) and the
+  month locks: that month's attendance and delivery days, pauses touching it,
+  pay or price changes reaching it, start or end dates inside it, advances or
+  loans whose schedule touches it, a delivery's unit or kind of price, are all
+  refused (409) until an admin reopens the month. *Checks: 25 lock checks in
+  the smoke test.*
+- Ids are made by the app (for offline use), so an id could be reused on
+  purpose: an advance or a pause cannot be moved to another helper or item by
+  sending its id there. *Checks: id reuse across helpers and items.*
 
 ### Tricks with input
 
-- **SQL injection.** Every query uses bound parameters. *Check: SQL in a
-  username.*
+- **SQL injection.** Every query uses bound parameters. *Checks: SQL in a
+  username, months, days, paid dates, export months.*
 - **Stored scripts (XSS).** The API only returns JSON; the app renders text,
   never HTML; a strict Content-Security-Policy forbids inline and outside
   scripts. *Check: stored HTML in a name.*
 - **WhatsApp links.** Messages are built as text and put into `wa.me` links
-  with URL encoding; phone numbers are digits only. A name cannot turn a
-  message into a link to somewhere else.
+  with URL encoding; phone numbers are stored as digits only, so a number
+  cannot carry a link or a message of its own. *Check: a phone number with a
+  link hidden in it.*
+- **Spreadsheet formulas in the export.** Text a spreadsheet would run (`=`,
+  `+`, `-`, `@`) gets a leading apostrophe. *Check: a helper named as a formula.*
 - **Huge or broken requests.** Bodies over 2 MB are refused before they are
   read; malformed JSON, control characters, overlong names and unknown
   languages are refused with a clear error, never a crash. *Checks: 3 MB body,
@@ -110,7 +124,8 @@ message that a family member chooses to send.
 - The offline cache of API answers is deleted when you sign out, or when a
   session ends; changes waiting to be sent are deleted on sign-out, after a
   warning.
-- Exports and database backups are never put in the offline cache.
+- Exports and database backups are never put in the offline cache, and the
+  export is sent with `Cache-Control: no-store`.
 
 ## What Dennoly does not protect against
 

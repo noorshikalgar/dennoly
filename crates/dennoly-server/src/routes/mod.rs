@@ -13,6 +13,7 @@ mod deliveries;
 mod export;
 mod helpers;
 mod money;
+mod year;
 
 pub fn api() -> Router<AppState> {
     Router::new()
@@ -41,6 +42,7 @@ pub fn api() -> Router<AppState> {
         .route("/deliveries/{id}/payments/{month}", put(deliveries::pay).delete(deliveries::reopen))
         .route("/bills", get(deliveries::month_bills))
         .route("/export/payments.csv", get(export::payments_csv))
+        .route("/year", get(year::year))
         .route("/helpers/{id}/terms/{month}", put(helpers::put_terms).delete(helpers::remove_terms))
         .route("/admin/users", get(admin::list).post(admin::create))
         .route("/admin/users/{id}", patch(admin::update).delete(admin::remove))

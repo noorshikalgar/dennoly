@@ -76,7 +76,7 @@ export const en = {
 	'admin.resetPassword': 'Reset password',
 	'admin.newPasswordFor': 'New password for {name}',
 	'admin.passwordReset': 'Password reset. {name} has been signed out everywhere.',
-	'admin.deleteConfirm': 'Delete {name} and their personal entries? Family entries stay. This cannot be undone.',
+	'admin.deleteConfirm': "Remove {name}'s account? Everything they marked or paid stays. This cannot be undone.",
 	'admin.added': 'Added {name}',
 	'admin.you': 'You',
 
@@ -179,7 +179,6 @@ export const en = {
 	'helpers.emptyBody': "Add your maid, cook, driver or anyone who comes to help. You set their pay once; Dennoly does the month-end sums.",
 	'helpers.emptyMember': "When the admin adds the people who work for your home, they appear here.",
 	'helpers.expected': "Expected for {month}",
-	'helpers.expectedShort': "Expected",
 	'helpers.countN': "Helpers: {n}",
 	'helpers.upcoming': "Starting soon",
 	'helpers.former': "No longer working",
@@ -245,9 +244,6 @@ export const en = {
 	'helpers.fromJoining': "Since joining, {month}",
 	'helpers.fromMonthN': "From {month}",
 	'helpers.now': "now",
-	'helpers.workingDays': "Working days",
-	'helpers.weekOffDays': "Week offs",
-	'helpers.estimateHint': "If nothing unusual happens. Leave, extras and advances are counted at month end.",
 	'start.helper': "Add your first helper",
 	'start.helperHint': "Their pay, week offs and paid leaves.",
 
@@ -488,6 +484,17 @@ export const en = {
 	'share.sameAsMine': "The language of whoever sends it",
 	'share.slipLanguage': "Language of their slip",
 	'share.billLanguage': "Language of the bill",
+
+	'nav.year': "The year",
+	'year.title': "Year {year}",
+	'year.heading': "The year",
+	'year.subtitle': "Each helper's pay and leave, and each delivery, month by month.",
+	'year.empty': "Nothing in this year.",
+	'year.leave': "Absent {absent} · half {half} · extra {extra}",
+	'year.paidOf': "{paid} paid",
+	'year.month': "Month",
+	'year.amount': "Amount",
+	'year.see': "See the whole year",
 
 	'errors.generic': 'Something went wrong. Please try again.',
 	'errors.network': 'Cannot reach the server. Check your connection.'

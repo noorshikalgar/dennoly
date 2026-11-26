@@ -76,7 +76,7 @@ export const mr: Record<MessageKey, string> = {
 	'admin.resetPassword': 'पासवर्ड रीसेट करा',
 	'admin.newPasswordFor': '{name} साठी नवीन पासवर्ड',
 	'admin.passwordReset': 'पासवर्ड रीसेट झाला. {name} सगळीकडून साइन आउट झाले आहेत.',
-	'admin.deleteConfirm': '{name} आणि त्यांच्या खासगी नोंदी काढायच्या? कुटुंबाच्या नोंदी राहतील. हे परत होणार नाही.',
+	'admin.deleteConfirm': "{name} यांचे खाते काढायचे? त्यांनी नोंदवलेले किंवा दिलेले तसेच राहील. हे परत करता येणार नाही.",
 	'admin.added': '{name} जोडले',
 	'admin.you': 'तुम्ही',
 
@@ -179,7 +179,6 @@ export const mr: Record<MessageKey, string> = {
 	'helpers.emptyBody': "मावशी, स्वयंपाकी, ड्रायव्हर किंवा मदतीला येणाऱ्या कोणालाही जोडा. पगार एकदाच ठरवा; महिन्याचा हिशोब Dennoly करेल.",
 	'helpers.emptyMember': "एडमिन घरी काम करणाऱ्यांना जोडतील तेव्हा ते इथे दिसतील.",
 	'helpers.expected': "{month} साठी अंदाजे",
-	'helpers.expectedShort': "अंदाजे",
 	'helpers.countN': "मदतनीस: {n}",
 	'helpers.upcoming': "लवकरच सुरू",
 	'helpers.former': "आता काम करत नाहीत",
@@ -245,9 +244,6 @@ export const mr: Record<MessageKey, string> = {
 	'helpers.fromJoining': "सुरुवातीपासून, {month}",
 	'helpers.fromMonthN': "{month} पासून",
 	'helpers.now': "सध्या",
-	'helpers.workingDays': "कामाचे दिवस",
-	'helpers.weekOffDays': "साप्ताहिक सुट्ट्या",
-	'helpers.estimateHint': "सगळे नेहमीप्रमाणे राहिल्यास. रजा, जास्त काम आणि उचल महिन्याअखेरीस मोजले जातात.",
 	'start.helper': "पहिला मदतनीस जोडा",
 	'start.helperHint': "त्यांचा पगार, साप्ताहिक सुट्टी आणि पगारी रजा.",
 
@@ -488,6 +484,17 @@ export const mr: Record<MessageKey, string> = {
 	'share.sameAsMine': "पाठवणाऱ्याची भाषा",
 	'share.slipLanguage': "त्यांच्या पावतीची भाषा",
 	'share.billLanguage': "बिलाची भाषा",
+
+	'nav.year': "वर्ष",
+	'year.title': "वर्ष {year}",
+	'year.heading': "वर्षभर",
+	'year.subtitle': "प्रत्येक मदतनीसाचा पगार आणि रजा, आणि प्रत्येक डिलिव्हरी, महिन्यानुसार.",
+	'year.empty': "या वर्षात काही नाही.",
+	'year.leave': "आले नाहीत {absent} · अर्धे {half} · जास्त {extra}",
+	'year.paidOf': "{paid} दिले",
+	'year.month': "महिना",
+	'year.amount': "रक्कम",
+	'year.see': "संपूर्ण वर्ष पाहा",
 
 	'errors.generic': 'काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.',
 	'errors.network': 'सर्व्हरशी संपर्क होत नाही. तुमचे कनेक्शन तपासा.'
