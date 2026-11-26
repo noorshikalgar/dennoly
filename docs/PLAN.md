@@ -1,0 +1,171 @@
+# Dennoly: product plan
+
+Dennoly keeps track of the people and the deliveries that keep an Indian home
+running: the maid, the cook, the driver, the milkman, the newspaper, the
+ironing, the water can. Who came, who didn't, what was delivered, and what
+everyone is owed at month end, worked out fairly and sent on WhatsApp.
+
+It is the third app in the *nnoly* family, after Fennoly (files) and Pennoly
+(money), and follows the same footprints: a Rust server, a SvelteKit PWA,
+local accounts, English, हिंदी and मराठी, three themes, one Docker image,
+AGPL-3.0, no tracking.
+
+## Why
+
+Almost every city household in India pays someone at home every month, and
+almost every household settles it from memory, a calendar on the fridge or a
+notebook by the door. Month end brings the same questions every time: how
+many days did she take off, was the 14th a half day, how much advance is
+still to come back, how many extra litres of milk did we take when guests
+came. Getting it wrong costs money or, worse, trust with someone you see
+every day.
+
+Existing apps are either payroll software for businesses, or single-purpose
+milk-tracking apps that want your phone number and show ads. Dennoly is
+private, runs on the family's own server, and handles both kinds of
+"regulars" in one place.
+
+## Principles
+
+- **Mark only what changed.** Every working day counts as present and every
+  delivery as usual. You tap only when something is different, so a normal
+  day takes zero taps.
+- **Show the working.** Every month-end amount comes with the days behind it,
+  so a helper or a vendor can check it, and so can you.
+- **Fair by default.** Paid leaves, week offs, joining mid-month and price
+  changes are all handled the way Indian households usually handle them, and
+  each rule is written down here.
+- **Exact money.** Amounts are integer paise. Slips are rounded to whole rupees
+  only at the end, once.
+- **Works offline.** Marking a day off works without a connection and syncs later.
+- **Simple to host.** One container, one SQLite file.
+
+## Who uses it
+
+- One household per server. The first account is the admin; the admin adds
+  family members.
+- Everyone in the family sees the same helpers and deliveries; anyone can mark
+  a day. (Helpers and vendors never sign in. They receive WhatsApp messages.)
+- Roles: admin (members, settings, backups, helper pay terms) and member.
+
+## Features by phase
+
+Each phase is built on its own branch, tested end to end, and merged into main.
+
+### Phase 0: foundation (done)
+- Rust workspace (Axum, Tokio, SQLx with SQLite), config, migrations, health,
+  backups, healthcheck.
+- Accounts: first-run setup (language first), sign in and out, sessions,
+  password change, admin adds and manages members.
+- SvelteKit PWA shell: i18n (en, hi, mr), themes, welcome tour, getting
+  started checklist, install help, offline outbox.
+- Smoke test, pen test and restore drill for the foundation.
+
+### Phase 1: helpers
+- Add a helper: name, work (maid, cook, driver, cleaner, gardener, nanny,
+  cook-and-clean, other), phone, photo colour, start date.
+- Pay terms: **monthly salary** or **per visit**; week offs (any days);
+  paid leaves per month; rate for an extra visit.
+- Pay changes from a given month (a raise in April keeps March as it was).
+- A helper who leaves keeps their history; the last month is prorated.
+
+### Phase 2: attendance
+- **Today** screen: everyone expected today, each with one tap for *absent*,
+  *half day* or *extra*. Nothing to do on a normal day.
+- A month calendar per helper: week offs greyed, exceptions marked, a note per day.
+- Marks work offline and sync later.
+
+### Phase 3: helper money and the salary slip
+- Advances (deducted at the next month end), loans (repaid in instalments
+  over months), bonuses (Diwali, festivals) and one-off payments.
+- The month's slip: salary, unpaid days, extras, advance and loan deductions,
+  bonus, total, with each day listed.
+- Mark paid (cash or UPI), with the date. Paid months are locked; a change
+  needs the month reopened.
+
+### Phase 4: deliveries
+- Delivery items: milk, curd, newspaper, ironing, water can, flowers, eggs,
+  bread, other. Each with a vendor, a unit and the usual quantity per day (or
+  only on some weekdays).
+- Price per unit with history (milk went up on the 10th: days before stay at
+  the old price). Or a fixed monthly price (most newspapers).
+- Change one day's quantity (guests came: 2 litres), pause for a trip, skip a day.
+- The month's bill: each day's quantity and price, the total.
+
+### Phase 5: month end
+- One month-end screen: every helper's slip and every vendor's bill, what is
+  paid and what is left.
+- **Send on WhatsApp**: a clear slip or bill in the person's language, straight
+  to their number (wa.me) or through the phone's share sheet.
+- Mark paid; a badge in the navigation while bills are open.
+- CSV export of what was paid, so it can be added to Pennoly.
+
+### Phase 6: release
+- Year view per helper (days worked, leaves, paid in total) and per item.
+- Full Hindi and Marathi review, mobile and accessibility audit.
+- Docker image, pen test and restore drill covering every section, README,
+  screenshots, the three-language website.
+
+## Data model
+
+Money is integer paise, dates are `YYYY-MM-DD` text, moments are milliseconds
+since 1970, IDs are UUIDs (so the app can create them offline).
+
+| Table | What it holds |
+| --- | --- |
+| `users`, `sessions`, `settings` | Accounts, sessions, household name and currency (Phase 0) |
+| `helpers` | name, work, phone, colour, start and end date, note |
+| `helper_terms` | helper, from month, pay kind (`monthly` / `per_visit`), amount, week offs (bitmask Mon..Sun), paid leaves per month, extra-visit rate |
+| `attendance` | helper, date, kind (`absent` / `half` / `extra`), note: exceptions only, one row per helper per day |
+| `helper_money` | helper, date, kind (`advance` / `loan` / `bonus` / `payment`), amount, instalment (loans), note |
+| `payouts` | helper, month, amount, paid on, method, the slip as calculated (JSON, kept as proof) |
+| `delivery_items` | name, kind, vendor name, vendor phone, unit, usual quantity, weekdays, price kind (`per_unit` / `monthly`), start and end date |
+| `delivery_prices` | item, from date, price per unit (or per month) |
+| `delivery_days` | item, date, quantity (an override; 0 means skipped) |
+| `delivery_pauses` | item, from, to |
+| `delivery_bills` | item, month, amount, paid on, method, the bill as calculated (JSON) |
+
+## Month-end rules
+
+These live in `dennoly-core` as pure functions with tests for every case.
+
+**Monthly salary** (`S`, in a month of `D` days):
+
+- Days in the month the helper was employed: `E` (fewer when they joined or
+  left mid-month). Base pay = `S × E / D`.
+- Week offs are paid and never count as absences.
+- Leave taken `A` = absent days + ½ × half days, on working days only.
+- Unpaid days = `max(0, A − paid leaves)`. Deduction = `S / D × unpaid days`.
+- Extras = number of extra days × extra-visit rate (default `S / D`).
+- Total = base − deduction + extras + bonuses − advance and loan deductions.
+- Rounded to whole rupees once, at the end (half up).
+
+**Per visit** (`R` per visit): visits = scheduled working days − absent days
+− ½ × half days + extra days; pay = `R × visits`.
+
+**Deliveries**: for each day the item is active, not paused and scheduled
+(or overridden), quantity × the price in force that day. A monthly price is
+prorated by active days when the item starts, stops or is paused for the
+whole of some days.
+
+**Pay changes** apply from the first day of their month, never back in time.
+A month that has been paid is locked: its slip is kept as it was sent.
+
+## Technical choices
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| Server | Rust, Axum 0.8, Tokio | Same as Fennoly and Pennoly |
+| Database | SQLite (WAL) via SQLx | A household's data is tiny; one file |
+| Money | integer paise (`i64`) | Exact sums; rupee rounding once, at the end |
+| Web | SvelteKit + Svelte 5, Tailwind 4, Lucide | Same as the sister apps |
+| PWA | @vite-pwa/sveltekit, IndexedDB outbox | Installable, usable offline |
+| WhatsApp | `https://wa.me/<number>?text=…` and the Web Share API | No WhatsApp API account; the user presses Send |
+| Auth | Argon2 passwords, hashed session tokens, lockouts | As in the sister apps |
+| Deploy | One Docker image, data in `/data` (`dennoly.db`) | Portainer-friendly |
+
+## Out of scope (for now)
+
+Helpers signing in themselves, statutory payroll (PF, ESI, TDS), bank
+payouts from the app, vendor-side apps, reminders by SMS. They can come later
+if families ask.

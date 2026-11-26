@@ -1,0 +1,37 @@
+[package]
+name = "dennoly-server"
+description = "Dennoly HTTP server: API, accounts, expenses, bills, plans and lists"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "dennoly"
+path = "src/main.rs"
+
+[dependencies]
+dennoly-core.workspace = true
+
+anyhow.workspace = true
+argon2.workspace = true
+axum.workspace = true
+axum-extra.workspace = true
+base64 = "0.22"
+blake3.workspace = true
+chrono.workspace = true
+dotenvy.workspace = true
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
