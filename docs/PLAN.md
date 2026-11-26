@@ -61,13 +61,16 @@ Each phase is built on its own branch, tested end to end, and merged into main.
   started checklist, install help, offline outbox.
 - Smoke test, pen test and restore drill for the foundation.
 
-### Phase 1: helpers
+### Phase 1: helpers (done)
 - Add a helper: name, work (maid, cook, driver, cleaner, gardener, nanny,
   cook-and-clean, other), phone, photo colour, start date.
 - Pay terms: **monthly salary** or **per visit**; week offs (any days);
   paid leaves per month; rate for an extra visit.
 - Pay changes from a given month (a raise in April keeps March as it was).
 - A helper who leaves keeps their history; the last month is prorated.
+- The month's estimate (if nothing unusual happens) on the list, the helper's
+  page and Home; one tap to call or open their WhatsApp chat.
+- Only an admin adds helpers or changes pay; everyone sees them.
 
 ### Phase 2: attendance
 - **Today** screen: everyone expected today, each with one tap for *absent*,

@@ -21,6 +21,7 @@ export interface Me {
 /** How far the family has got, for the getting-started checklist. */
 export interface Progress {
 	members: number;
+	helpers: number;
 }
 
 export interface Member {
@@ -45,6 +46,60 @@ export interface AdminUser {
 export type Paise = number;
 
 export type PayMethod = 'cash' | 'upi' | 'card' | 'bank';
+
+// ---- Helpers -----------------------------------------------------------------
+
+export type Work = 'maid' | 'cook' | 'cook_clean' | 'driver' | 'cleaner' | 'nanny' | 'gardener' | 'watchman' | 'other';
+export type PayKind = 'monthly' | 'per_visit';
+
+export interface Terms {
+	pay_kind: PayKind;
+	/** The month's salary, or the rate per visit. */
+	amount: Paise;
+	/** Days off each week as bits: Monday is 1, Tuesday 2, ... Sunday 64. */
+	week_offs: number;
+	paid_leaves: number;
+	/** Pay for an extra visit; null means a day's pay. */
+	extra_rate: Paise | null;
+}
+
+export interface TermsFrom extends Terms {
+	from_month: string;
+}
+
+export interface Estimate {
+	employed_days: number;
+	working_days: number;
+	amount: Paise;
+}
+
+export interface Helper {
+	id: string;
+	name: string;
+	work: Work;
+	/** Digits with the country code, for wa.me and tel: links. */
+	phone: string | null;
+	color: string;
+	start_date: string;
+	end_date: string | null;
+	note: string | null;
+	active: boolean;
+	terms: TermsFrom;
+	estimate: Estimate;
+	history?: TermsFrom[];
+	created_at: string;
+	updated_at: string;
+}
+
+export interface HelperInput {
+	name: string;
+	work: Work;
+	phone: string | null;
+	start_date: string;
+	end_date: string | null;
+	note: string | null;
+	terms?: Terms;
+}
 
 // ---- Backups -----------------------------------------------------------------
 

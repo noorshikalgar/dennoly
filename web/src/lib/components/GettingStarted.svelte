@@ -30,6 +30,7 @@
 	const steps = $derived.by((): Step[] => {
 		const p = progress;
 		return [
+			{ id: 'helper', label: 'start.helper', hint: 'start.helperHint', done: (p?.helpers ?? 0) > 0, href: '/helpers' },
 			{ id: 'family', label: 'start.family', hint: 'start.familyHint', done: (p?.members ?? data.members.length) > 1, href: '/admin' },
 			{ id: 'install', label: 'start.install', hint: 'start.installHint', done: install.installed, run: () => (showInstall = !showInstall) }
 		];

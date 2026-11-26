@@ -1,4 +1,4 @@
-import type { AdminUser, BackupFile, BackupInfo, Me, Member, Progress } from './types';
+import type { AdminUser, BackupFile, BackupInfo, Helper, HelperInput, Me, Member, Progress, Terms } from './types';
 
 export class ApiError extends Error {
 	constructor(
@@ -49,6 +49,13 @@ export const api = {
 	progress: () => get<Progress>('/me/progress'),
 	changePassword: (current: string, next: string) => post('/me/password', { current, new: next }),
 	members: () => get<Member[]>('/members'),
+
+	helpers: (month?: string) => get<Helper[]>(`/helpers?${query({ month })}`),
+	helper: (id: string, month?: string) => get<Helper>(`/helpers/${id}?${query({ month })}`),
+	saveHelper: (id: string, b: HelperInput) => put<Helper>(`/helpers/${id}`, b),
+	deleteHelper: (id: string) => del(`/helpers/${id}`),
+	saveTerms: (id: string, month: string, b: Terms) => put<Helper>(`/helpers/${id}/terms/${month}`, b),
+	deleteTerms: (id: string, month: string) => del<Helper>(`/helpers/${id}/terms/${month}`),
 
 	adminUsers: () => get<AdminUser[]>('/admin/users'),
 	adminCreate: (b: { username: string; display_name: string; password: string; role: string; locale?: string }) =>
