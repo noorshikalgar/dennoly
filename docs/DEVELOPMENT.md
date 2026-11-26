@@ -21,10 +21,10 @@ A second server with its own data folder (`data-test/`) and build folder (`targe
 DENNOLY_DATA_DIR=./data-test DENNOLY_BIND=127.0.0.1:8891 CARGO_TARGET_DIR=target-test cargo run -p dennoly-server
 DENNOLY_API=http://127.0.0.1:8891 pnpm --dir web exec vite dev --port 5291
 scripts/reset-test.sh      # wipe the sandbox (stop its server first)
-scripts/smoke.sh           # end-to-end API test against a fresh sandbox (42 checks)
+scripts/smoke.sh           # end-to-end API test against a fresh sandbox (200 checks)
 scripts/pentest.sh         # attacker-style checks; run after smoke.sh (uses its admin)
 scripts/restore-drill.sh   # backup, start a second server on it, compare (DENNOLY_BIN=target-test/debug/dennoly)
-python scripts/seed_demo.py   # or: a demo family in an empty sandbox
+python scripts/seed_demo.py   # or: a demo household (helpers, deliveries, two months) in an empty sandbox
 ```
 
 The service worker (offline use, installing) exists only in a built app, so
@@ -44,7 +44,7 @@ working from its cache and queues changes until it is back.
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 pnpm --dir web check       # types, and every language has every string
-pnpm --dir web test        # unit tests (amounts and dates)
+pnpm --dir web test        # unit tests (amounts, helpers, attendance, slips, deliveries)
 docker build -f deploy/Dockerfile -t dennoly:test .   # the release image
 ```
 

@@ -2,7 +2,7 @@
 // source for both, so the message always says what the screen says.
 
 import { halves } from './attendance.svelte';
-import { formatDate, formatMoney, monthLabel } from './format';
+import { formatDate, formatMoney, localDigits, monthLabel, monthName } from './format';
 import { t, type MessageKey } from './i18n/index.svelte';
 import type { DayMark, MarkKind, Payout, Slip, SlipLine } from './types';
 
@@ -61,8 +61,7 @@ function daysIn(month: string) {
 function daysOf(marks: DayMark[], kind: MarkKind): string {
 	const days = marks.filter((m) => m.kind === kind).map((m) => m.date);
 	if (!days.length) return '';
-	const month = formatDate(days[0]).replace(/^\d+\s*/, '');
-	return `${days.map((d) => Number(d.slice(8))).join(', ')} ${month}`;
+	return `${days.map((d) => Number(d.slice(8))).join(', ')} ${monthName(days[0].slice(0, 7))}`;
 }
 
 const METHOD: Record<Payout['method'], MessageKey> = { cash: 'pay.cash', upi: 'pay.upi', bank: 'pay.bank' };
@@ -84,5 +83,5 @@ export function slipText(name: string, s: Slip, marks: DayMark[], payout: Payout
 	lines.push('', s.total >= 0 ? `*${t('slip.toPay')}: ${money(s.total)}*` : `*${t('slip.owed')}: ${money(s.total)}*`);
 	if (payout) lines.push(t('slip.paidOn', { date: formatDate(payout.paid_on), method: methodLabel(payout.method) }) + ' ✓');
 	if (household) lines.push('', `— ${household}`);
-	return lines.join('\n');
+	return localDigits(lines.join('\n'));
 }

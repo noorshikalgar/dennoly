@@ -3,7 +3,7 @@
 
 import { Croissant, Droplets, Egg, Flower2, GlassWater, Milk, Newspaper, Package, Shirt } from '@lucide/svelte';
 import type { Component } from 'svelte';
-import { formatDate, formatMoney, monthLabel } from './format';
+import { formatDate, formatMoney, localDigits, monthLabel } from './format';
 import { WEEKDAYS, weekdayName } from './helpers';
 import { t, type MessageKey } from './i18n/index.svelte';
 import { methodLabel } from './slip';
@@ -125,5 +125,5 @@ export function billText(d: Delivery, b: Bill, payment: DeliveryPayment | null, 
 	lines.push('', `*${t('dbill.total')}: ${formatMoney(b.total, currency)}*`);
 	if (payment) lines.push(t('slip.paidOn', { date: formatDate(payment.paid_on), method: methodLabel(payment.method) }) + ' ✓');
 	if (household) lines.push('', `— ${household}`);
-	return lines.join('\n');
+	return localDigits(lines.join('\n'));
 }

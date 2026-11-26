@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="theme-color" content="#0369a1">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="{{site}}/img/{{lang}}/home.png">
+<meta property="og:locale" content="{{og_locale}}">
+<link rel="canonical" href="{{site}}{{path}}">
+<link rel="alternate" hreflang="en" href="{{site}}/">
+<link rel="alternate" hreflang="hi" href="{{site}}/hi/">
+<link rel="alternate" hreflang="mr" href="{{site}}/mr/">
+<link rel="alternate" hreflang="x-default" href="{{site}}/">
+<link rel="icon" href="{{root}}img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{root}}img/icon-192.png">
+<link rel="stylesheet" href="{{root}}style.css">
+</head>
+<body>
+
+<header class="top">
+	<div class="wrap top-row">
+		<a class="brand" href="{{root}}{{lang_path}}"><img src="{{root}}img/icon.svg" alt="" width="34" height="34"><span translate="no">Dennoly</span></a>
+		<nav class="links" aria-label="{{nav_label}}">
+			<a href="#features">{{nav_features}}</a>
+			<a href="#month-end">{{nav_month}}</a>
+			<a href="#install">{{nav_install}}</a>
+			<a href="https://github.com/noorshikalgar/dennoly">GitHub</a>
+		</nav>
+		<nav class="langs" aria-label="Language · भाषा">
+			<a href="{{root}}" lang="en" hreflang="en" {{current_en}}>English</a>
+			<a href="{{root}}hi/" lang="hi" hreflang="hi" {{current_hi}}>हिंदी</a>
+			<a href="{{root}}mr/" lang="mr" hreflang="mr" {{current_mr}}>मराठी</a>
+		</nav>
+	</div>
+</header>
+
+<main>
+	<section class="hero">
+		<div class="wrap hero-grid">
+			<div>
+				<span class="eyebrow">{{hero_eyebrow}}</span>
+				<h1>{{hero_title}}</h1>
+				<p class="lead">{{hero_lead}}</p>
+				<div class="cta">
+					<a class="btn btn-primary" href="#install">{{cta_install}}</a>
+					<a class="btn btn-ghost" href="https://github.com/noorshikalgar/dennoly">{{cta_github}}</a>
+				</div>
+				<ul class="ticks">
+					<li>{{tick_free}}</li>
+					<li>{{tick_private}}</li>
+					<li>{{tick_langs}}</li>
+				</ul>
+			</div>
+			<figure class="hero-shot">
+				<img class="desk" src="{{root}}img/{{lang}}/home.png" alt="{{alt_home}}" width="1280" height="820">
+				<img class="phone" src="{{root}}img/{{lang}}/phone-home.png" alt="{{alt_phone_home}}" width="390" height="844">
+			</figure>
+		</div>
+	</section>
+
+	<section id="features" class="band">
+		<div class="wrap">
+			<span class="eyebrow">{{features_eyebrow}}</span>
+			<h2>{{features_title}}</h2>
+			<div class="cards">
+				<article class="card"><span class="ic">🧹</span><h3>{{f_helpers_t}}</h3><p>{{f_helpers_p}}</p></article>
+				<article class="card"><span class="ic">✅</span><h3>{{f_marks_t}}</h3><p>{{f_marks_p}}</p></article>
+				<article class="card"><span class="ic">💰</span><h3>{{f_money_t}}</h3><p>{{f_money_p}}</p></article>
+				<article class="card"><span class="ic">🥛</span><h3>{{f_deliveries_t}}</h3><p>{{f_deliveries_p}}</p></article>
+				<article class="card"><span class="ic">💬</span><h3>{{f_whatsapp_t}}</h3><p>{{f_whatsapp_p}}</p></article>
+				<article class="card"><span class="ic">👨‍👩‍👧</span><h3>{{f_family_t}}</h3><p>{{f_family_p}}</p></article>
+			</div>
+		</div>
+	</section>
+
+	<section id="month-end" class="split">
+		<div class="wrap split-grid">
+			<figure class="phones">
+				<img src="{{root}}img/{{lang}}/phone-calendar.png" alt="{{alt_calendar}}" width="390" height="844">
+				<img src="{{root}}img/{{lang}}/phone-slip.png" alt="{{alt_slip}}" width="390" height="844">
+			</figure>
+			<div>
+				<span class="eyebrow">{{month_eyebrow}}</span>
+				<h2>{{month_title}}</h2>
+				<p class="lead">{{month_lead}}</p>
+				<ol class="steps">
+					<li>{{month_s1}}</li>
+					<li>{{month_s2}}</li>
+					<li>{{month_s3}}</li>
+				</ol>
+			</div>
+		</div>
+	</section>
+
+	<section class="band">
+		<div class="wrap split-grid">
+			<div>
+				<span class="eyebrow">{{calc_eyebrow}}</span>
+				<h2>{{calc_title}}</h2>
+				<p class="lead">{{calc_lead}}</p>
+				<table class="calc card">
+					<tr><th>{{calc_salary}}</th><td>₹6,000</td></tr>
+					<tr><th>{{calc_leave}}</th><td>−₹300</td></tr>
+					<tr><th>{{calc_advance}}</th><td>−₹1,000</td></tr>
+					<tr class="total"><th>{{calc_total}}</th><td>₹4,700</td></tr>
+				</table>
+				<p class="muted small">{{calc_rules}}</p>
+			</div>
+			<figure class="phones single">
+				<img src="{{root}}img/{{lang}}/phone-month-end.png" alt="{{alt_month_end}}" width="390" height="844">
+			</figure>
+		</div>
+	</section>
+
+	<section class="split">
+		<div class="wrap split-grid">
+			<figure class="phones single">
+				<img src="{{root}}img/{{lang}}/phone-milk.png" alt="{{alt_milk}}" width="390" height="844">
+			</figure>
+			<div>
+				<span class="eyebrow">{{deliv_eyebrow}}</span>
+				<h2>{{deliv_title}}</h2>
+				<p class="lead">{{deliv_lead}}</p>
+				<ol class="steps">
+					<li>{{deliv_s1}}</li>
+					<li>{{deliv_s2}}</li>
+					<li>{{deliv_s3}}</li>
+				</ol>
+			</div>
+		</div>
+	</section>
+
+	<section id="phone" class="band">
+		<div class="wrap split-grid">
+			<div>
+				<span class="eyebrow">{{phone_eyebrow}}</span>
+				<h2>{{phone_title}}</h2>
+				<p class="lead">{{phone_lead}}</p>
+				<div class="how">
+					<div><h3>Android</h3><p>{{phone_android}}</p></div>
+					<div><h3>iPhone</h3><p>{{phone_ios}}</p></div>
+				</div>
+				<p class="muted small">{{phone_offline}}</p>
+			</div>
+			<figure class="phones single">
+				<img src="{{root}}img/{{lang}}/phone-tour.png" alt="{{alt_tour}}" width="390" height="844">
+			</figure>
+		</div>
+	</section>
+
+	<section class="split">
+		<div class="wrap">
+			<span class="eyebrow">{{trust_eyebrow}}</span>
+			<h2>{{trust_title}}</h2>
+			<div class="cards three">
+				<article class="card"><h3>{{t_private_t}}</h3><p>{{t_private_p}}</p></article>
+				<article class="card"><h3>{{t_tested_t}}</h3><p>{{t_tested_p}} <a href="https://github.com/noorshikalgar/dennoly/blob/main/docs/SECURITY-CHECKS.md">{{t_tested_link}}</a></p></article>
+				<article class="card"><h3>{{t_backup_t}}</h3><p>{{t_backup_p}}</p></article>
+			</div>
+			<p class="small muted center">{{trust_more}} <a href="https://github.com/noorshikalgar/dennoly/blob/main/docs/THREAT-MODEL.md">{{trust_model}}</a> · <a href="https://github.com/noorshikalgar/dennoly/blob/main/SECURITY.md">{{trust_report}}</a></p>
+		</div>
+	</section>
+
+	<section id="install" class="band">
+		<div class="wrap">
+			<span class="eyebrow">{{install_eyebrow}}</span>
+			<h2>{{install_title}}</h2>
+			<p class="lead">{{install_lead}}</p>
+			<div class="cards two">
+				<article class="card">
+					<h3>Portainer</h3>
+					<ol class="steps small">
+						<li>{{install_p1}}</li>
+						<li>{{install_p2}} <code>deploy/portainer-stack.yml</code></li>
+						<li>{{install_p3}} <code>http://&lt;server&gt;:8890</code></li>
+					</ol>
+				</article>
+				<article class="card">
+					<h3>Docker Compose</h3>
+					<pre><code>git clone https://github.com/noorshikalgar/dennoly
+cd dennoly
+docker compose -f deploy/docker-compose.yml up -d</code></pre>
+					<p class="small muted">{{install_compose}}</p>
+				</article>
+			</div>
+			<p class="small muted center">{{install_https}} {{family_more}} <a href="https://github.com/noorshikalgar/pennoly">Pennoly</a> · <a href="https://github.com/noorshikalgar/fennoly">Fennoly</a></p>
+		</div>
+	</section>
+</main>
+
+<footer class="foot">
+	<div class="wrap foot-row">
+		<span><img src="{{root}}img/icon.svg" alt="" width="22" height="22"> <span translate="no">Dennoly</span> · {{foot_licence}}</span>
+		<span><a href="https://github.com/noorshikalgar/dennoly">GitHub</a> · <a href="https://github.com/noorshikalgar/dennoly/blob/main/SECURITY.md">{{trust_report}}</a></span>
+	</div>
+</footer>
+</body>
+</html>
