@@ -6,13 +6,15 @@
 	import { reportError } from '$lib/actions';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import HelperSheet from '$lib/components/HelperSheet.svelte';
+	import MonthCalendar from '$lib/components/MonthCalendar.svelte';
+	import { withPending } from '$lib/attendance.svelte';
 	import TermsSheet from '$lib/components/TermsSheet.svelte';
 	import { changed } from '$lib/data.svelte';
 	import { formatDate, formatMoney, monthLabel, thisMonth, today } from '$lib/format';
 	import { formatPhone, hasLeft, notYetJoined, payLabel, telLink, termsLine, whatsappChat, work } from '$lib/helpers';
 	import { t } from '$lib/i18n/index.svelte';
 	import { currentMe, toast } from '$lib/stores.svelte';
-	import type { Helper, TermsFrom } from '$lib/types';
+	import type { DayMark, Helper, TermsFrom } from '$lib/types';
 	import { confirmDialog } from '$lib/ui.svelte';
 
 	const me = $derived(currentMe());
@@ -23,6 +25,20 @@
 	let missing = $state(false);
 	let editing = $state<false | 'edit' | 'leave'>(false);
 	let terms = $state<{ entry: TermsFrom | null } | null>(null);
+	/** The calendar's month: the helper as of that month (their terms then), and its marks. */
+	let calMonth = $state(month);
+	let calHelper = $state<Helper | null>(null);
+	let marks = $state<DayMark[]>([]);
+
+	$effect(() => {
+		const want = id;
+		const m = calMonth;
+		void helper?.updated_at;
+		Promise.all([api.helper(want, m), api.attendance(m, want)]).then(([h, a]) => {
+			calHelper = h;
+			marks = withPending(a);
+		}, () => {});
+	});
 
 	$effect(() => {
 		const want = id;
@@ -121,6 +137,10 @@
 			{/if}
 			{#if helper.note}<p class="mt-4 text-sm whitespace-pre-line rounded-xl bg-surface-2 px-3.5 py-2.5">{helper.note}</p>{/if}
 		</section>
+
+		{#if calHelper && calHelper.id === helper.id}
+			<MonthCalendar helper={calHelper} month={calMonth} bind:marks onmonth={(m) => (calMonth = m)} />
+		{/if}
 
 		{#if helper.estimate.employed_days > 0}
 			<section class="card p-5">

@@ -6,6 +6,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import HelperSheet from '$lib/components/HelperSheet.svelte';
+	import { halves } from '$lib/attendance.svelte';
 	import { changed, changes } from '$lib/data.svelte';
 	import { formatDate, formatMoney, monthLabel, thisMonth, today } from '$lib/format';
 	import { hasLeft, notYetJoined, payLabel, telLink, termsLine, work } from '$lib/helpers';
@@ -52,7 +53,7 @@
 				<span class="block text-xs text-muted truncate">
 					{#if notYetJoined(h, day)}{t('helpers.startsOn', { date: formatDate(h.start_date) })}
 					{:else if hasLeft(h, day)}{t('helpers.leftOn', { date: formatDate(h.end_date!) })}
-					{:else}{termsLine(h.terms)}{/if}
+					{:else}{termsLine(h.terms)}{#if h.days.leave_halves}<span class="text-warning font-medium"> · {t('days.leaveSoFar', { n: halves(h.days.leave_halves) })}</span>{/if}{/if}
 				</span>
 			</span>
 			{#if h.estimate.amount > 0}

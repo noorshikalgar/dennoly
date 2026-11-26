@@ -203,6 +203,66 @@ expect 200 "admin removes a helper added by mistake" "$ADMIN" DELETE "/api/helpe
 expect 404 "and they are gone" "$MEMBER" GET "/api/helpers/$DRIVER"
 expect 400 "a helper id that is not a UUID" "$MEMBER" GET /api/helpers/not-a-uuid
 
+# --- attendance -------------------------------------------------------------------
+# Sunita: monthly, Sundays off, 3 paid leaves (from the edits above); November 2026.
+mark() { api "$1" PUT "/api/helpers/$MAID/days/$2" "{\"kind\":\"$3\"}" > /dev/null; }
+mark "$MEMBER" 2026-11-03 absent
+mark "$MEMBER" 2026-11-04 absent
+mark "$ADMIN" 2026-11-14 half
+mark "$ADMIN" 2026-11-20 absent
+mark "$ADMIN" 2026-11-21 absent
+mark "$MEMBER" 2026-11-22 extra
+ok "anyone in the family marks a day: absent, half day, extra"
+D=$(api "$MEMBER" GET "/api/helpers/$MAID?month=2026-11" | jget "['days']")
+echo "$D" | python -c "
+import sys,ast; d=ast.literal_eval(sys.stdin.read())
+assert (d['absent'],d['half'],d['extra'])==(4,1,1), d
+assert (d['leave_halves'],d['paid_halves'],d['unpaid_halves'])==(9,6,3), d
+assert d['working_days']==25 and d['visit_halves']==50-9+2, d
+" || fail "month days $D"
+ok "4½ days of leave, 3 paid, 1½ unpaid; the Sunday visit counts as extra"
+mark "$ADMIN" 2026-11-20 half
+[ "$(api "$MEMBER" GET "/api/helpers/$MAID?month=2026-11" | jget "['days']['leave_halves']")" = "8" ] || fail "change a mark"
+ok "marking a day again changes it"
+expect 200 "back to a normal day" "$MEMBER" DELETE "/api/helpers/$MAID/days/2026-11-21"
+expect 200 "clearing it again is fine (a retry)" "$MEMBER" DELETE "/api/helpers/$MAID/days/2026-11-21"
+[ "$(api "$MEMBER" GET "/api/helpers/$MAID?month=2026-11" | jget "['days']['absent']")" = "2" ] || fail "cleared"
+ok "a cleared day counts as present"
+api "$MEMBER" GET "/api/attendance?month=2026-11" | python -c "
+import sys,json; m=json.load(sys.stdin)
+assert [x['date'] for x in m]==['2026-11-03','2026-11-04','2026-11-14','2026-11-20','2026-11-22'], m
+assert m[0]['kind']=='absent' and m[0]['marked_by'] and m[2]['kind']=='half'
+" || fail "attendance list"
+[ "$(api "$MEMBER" GET "/api/attendance?month=2026-10" | jget ".__len__()")" = "0" ] || fail "other month"
+ok "the month's marks, in order, with who marked them"
+api "$ADMIN" PUT "/api/helpers/$MAID/days/2026-11-05" '{"kind":"absent","note":"  Fever  "}' | python -c "
+import sys,json; assert json.load(sys.stdin)['note']=='Fever'" || fail "note"
+ok "a day can carry a note"
+expect 400 "absent on a week off" "$MEMBER" PUT "/api/helpers/$MAID/days/2026-11-15" '{"kind":"absent"}'
+expect 400 "a half day on a week off" "$MEMBER" PUT "/api/helpers/$MAID/days/2026-11-15" '{"kind":"half"}'
+expect 200 "but coming on a week off is an extra" "$MEMBER" PUT "/api/helpers/$MAID/days/2026-11-15" '{"kind":"extra"}'
+expect 400 "an unknown kind of day" "$MEMBER" PUT "/api/helpers/$MAID/days/2026-11-06" '{"kind":"present"}'
+expect 400 "a day that is not a date" "$MEMBER" PUT "/api/helpers/$MAID/days/2026-02-30" '{"kind":"absent"}'
+expect 400 "before they joined" "$MEMBER" PUT "/api/helpers/$MAID/days/2024-01-02" '{"kind":"absent"}'
+expect 400 "more than 90 days ahead" "$MEMBER" PUT "/api/helpers/$MAID/days/$(python -c "import datetime; print(datetime.date.today()+datetime.timedelta(days=120))")" '{"kind":"absent"}'
+expect 200 "leave told in advance" "$MEMBER" PUT "/api/helpers/$MAID/days/$(python -c "
+import datetime; d=datetime.date.today()+datetime.timedelta(days=10)
+while d.weekday()==6: d+=datetime.timedelta(days=1)
+print(d)")" '{"kind":"absent"}'
+expect 404 "a helper who does not exist" "$MEMBER" PUT "/api/helpers/$(uuid)/days/2026-11-03" '{"kind":"absent"}'
+expect 400 "a note far too long" "$MEMBER" PUT "/api/helpers/$MAID/days/2026-11-06" "{\"kind\":\"absent\",\"note\":\"$(printf 'n%.0s' $(seq 1 201))\"}"
+# Ramesh the cleaner (per visit, from 16 November, Sundays off): 13 visits, less one.
+api "$MEMBER" PUT "/api/helpers/$CLEANER/days/2026-11-17" '{"kind":"absent"}' > /dev/null
+[ "$(api "$MEMBER" GET "/api/helpers/$CLEANER?month=2026-11" | jget "['days']['visit_halves']")" = "24" ] || fail "visits"
+ok "pay per visit: a missed visit is one fewer"
+expect 400 "a day before the cleaner started" "$MEMBER" PUT "/api/helpers/$CLEANER/days/2026-11-10" '{"kind":"absent"}'
+# A pay change that moves the week off to Monday from December: old marks stay as they were.
+api "$ADMIN" PUT "/api/helpers/$CLEANER/terms/2026-12" '{"pay_kind":"per_visit","amount":30000,"week_offs":1}' > /dev/null
+expect 400 "absent on the new week off" "$MEMBER" PUT "/api/helpers/$CLEANER/days/2026-12-07" '{"kind":"absent"}'
+expect 200 "absent on what used to be the week off" "$MEMBER" PUT "/api/helpers/$CLEANER/days/2026-12-06" '{"kind":"absent"}'
+[ "$(api "$MEMBER" GET "/api/helpers/$CLEANER?month=2026-11" | jget "['days']['absent']")" = "1" ] || fail "november unchanged"
+ok "a new week off applies from its month; November is counted as before"
+
 # --- backups ------------------------------------------------------------------
 expect 403 "only an admin sees backups" "$MEMBER" GET /api/admin/backups
 expect 403 "only an admin takes backups" "$MEMBER" POST /api/admin/backups

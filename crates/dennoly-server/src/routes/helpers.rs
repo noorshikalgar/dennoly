@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use chrono::{DateTime, Datelike, NaiveDate, Utc};
+use dennoly_core::attendance::{self, Mark, MonthDays};
 use dennoly_core::helper::{self, Estimate};
 use dennoly_core::{Month, PayKind, Terms, WeekOffs, Work, clean_label, clean_note, normalize_phone};
 use serde::{Deserialize, Serialize};
@@ -71,6 +72,8 @@ pub struct HelperDto {
     terms: TermsDto,
     /// What that month costs if nothing unusual happens.
     estimate: Estimate,
+    /// That month's attendance, counted (exceptions only).
+    days: MonthDays,
     /// Every change of terms, oldest first (only when asking for one helper).
     #[serde(skip_serializing_if = "Option::is_none")]
     history: Option<Vec<TermsDto>>,
@@ -93,17 +96,18 @@ fn parse_terms(row: &TermsRow) -> AppResult<(Month, Terms)> {
     ))
 }
 
-fn parse_date(s: &str) -> Option<NaiveDate> {
+pub(super) fn parse_date(s: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()
 }
 
-fn to_dto(row: HelperRow, history: &[(Month, Terms)], month: Month, with_history: bool) -> AppResult<HelperDto> {
+fn to_dto(row: HelperRow, history: &[(Month, Terms)], month: Month, with_history: bool, marks: &[(NaiveDate, Mark)]) -> AppResult<HelperDto> {
     let broken = || AppError::Internal(anyhow::anyhow!("stored helper {} does not parse", row.id));
     let start = parse_date(&row.start_date).ok_or_else(broken)?;
     let end = row.end_date.as_deref().map(|e| parse_date(e).ok_or_else(broken)).transpose()?;
     // The terms in force that month; before they joined, their first.
     let (from_month, terms) = *history.iter().rev().find(|(m, _)| *m <= month).or(history.first()).ok_or_else(broken)?;
     let estimate = helper::estimate(month, start, end, &terms);
+    let days = attendance::month_days(month, start, end, &terms, marks);
     let work = Work::parse(&row.work).ok_or_else(broken)?;
     Ok(HelperDto {
         id: row.id,
@@ -117,6 +121,7 @@ fn to_dto(row: HelperRow, history: &[(Month, Terms)], month: Month, with_history
         active: estimate.employed_days > 0,
         terms: TermsDto { from_month, terms },
         estimate,
+        days,
         history: with_history.then(|| history.iter().map(|(m, t)| TermsDto { from_month: *m, terms: *t }).collect()),
         created_at: iso(row.created_at),
         updated_at: iso(row.updated_at),
@@ -126,7 +131,7 @@ fn to_dto(row: HelperRow, history: &[(Month, Terms)], month: Month, with_history
 const HELPER_COLUMNS: &str = "id, name, work, phone, color, start_date, end_date, note, created_at, updated_at";
 const TERMS_COLUMNS: &str = "helper_id, from_month, pay_kind, amount, week_offs, paid_leaves, extra_rate";
 
-async fn history_of(db: impl sqlx::SqliteExecutor<'_>, id: &str) -> AppResult<Vec<(Month, Terms)>> {
+pub(super) async fn history_of(db: impl sqlx::SqliteExecutor<'_>, id: &str) -> AppResult<Vec<(Month, Terms)>> {
     let rows: Vec<TermsRow> =
         sqlx::query_as(&format!("SELECT {TERMS_COLUMNS} FROM helper_terms WHERE helper_id = ? ORDER BY from_month"))
             .bind(id)
@@ -142,10 +147,11 @@ async fn load_one(state: &AppState, id: &str, month: Month) -> AppResult<HelperD
         .await?
         .ok_or(AppError::NotFound)?;
     let history = history_of(&state.db, id).await?;
-    to_dto(row, &history, month, true)
+    let marks = super::attendance::marks_in(&state.db, month, Some(id)).await?.remove(id).unwrap_or_default();
+    to_dto(row, &history, month, true, &marks)
 }
 
-fn this_month() -> Month {
+pub(super) fn this_month() -> Month {
     Month::of(chrono::Local::now().date_naive())
 }
 
@@ -171,6 +177,7 @@ pub async fn list(State(state): State<AppState>, _user: CurrentUser, Query(q): Q
         sqlx::query_as(&format!("SELECT {HELPER_COLUMNS} FROM helpers ORDER BY name COLLATE NOCASE")).fetch_all(&state.db).await?;
     let terms: Vec<TermsRow> =
         sqlx::query_as(&format!("SELECT {TERMS_COLUMNS} FROM helper_terms ORDER BY from_month")).fetch_all(&state.db).await?;
+    let mut marks = super::attendance::marks_in(&state.db, month, None).await?;
     let mut by_helper: HashMap<String, Vec<(Month, Terms)>> = HashMap::new();
     for t in &terms {
         by_helper.entry(t.helper_id.clone()).or_default().push(parse_terms(t)?);
@@ -179,7 +186,8 @@ pub async fn list(State(state): State<AppState>, _user: CurrentUser, Query(q): Q
         .into_iter()
         .map(|r| {
             let history = by_helper.remove(&r.id).unwrap_or_default();
-            to_dto(r, &history, month, false)
+            let marks = marks.remove(&r.id).unwrap_or_default();
+            to_dto(r, &history, month, false, &marks)
         })
         .collect::<AppResult<Vec<_>>>()?;
     out.sort_by_key(|h| !h.active);
@@ -350,7 +358,7 @@ pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path(id): 
     Ok(Json(json!({ "ok": true })))
 }
 
-async fn helper_dates(state: &AppState, id: &str) -> AppResult<(NaiveDate, Option<NaiveDate>)> {
+pub(super) async fn helper_dates(state: &AppState, id: &str) -> AppResult<(NaiveDate, Option<NaiveDate>)> {
     let (start, end): (String, Option<String>) = sqlx::query_as("SELECT start_date, end_date FROM helpers WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.db)
