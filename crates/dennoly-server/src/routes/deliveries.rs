@@ -57,10 +57,11 @@ struct ItemRow {
     start_date: String,
     end_date: Option<String>,
     note: Option<String>,
+    language: Option<String>,
     updated_at: i64,
 }
 
-const ITEM_COLUMNS: &str = "id, name, kind, unit, vendor, vendor_phone, price_kind, start_date, end_date, note, updated_at";
+const ITEM_COLUMNS: &str = "id, name, kind, unit, vendor, vendor_phone, price_kind, start_date, end_date, note, language, updated_at";
 
 /// Everything about one item that its bill needs.
 struct Loaded {
@@ -188,6 +189,8 @@ pub struct DeliveryDto {
     start_date: NaiveDate,
     end_date: Option<NaiveDate>,
     note: Option<String>,
+    /// The language the vendor's bill is sent in (None: the sender's).
+    language: Option<String>,
     /// The usual in force today (or, before it starts, its first).
     usual: UsualDto,
     /// Today, for the Home screen (None when not active today).
@@ -256,6 +259,7 @@ async fn to_dto(db: &sqlx::SqlitePool, l: Loaded, month: Month, detail: bool) ->
         start_date: l.start,
         end_date: l.end,
         note: l.row.note,
+        language: l.row.language,
         usual: UsualDto { from, usual },
         today: today_dto,
         bill,
@@ -338,6 +342,7 @@ pub struct ItemIn {
     start_date: String,
     end_date: Option<String>,
     note: Option<String>,
+    language: Option<String>,
     /// Needed when adding; when editing, changes the usual it started with.
     usual: Option<UsualIn>,
 }
@@ -376,6 +381,7 @@ pub async fn put(
     let vendor = req.vendor.as_deref().map(str::trim).filter(|v| !v.is_empty()).map(|v| clean_label(v, 60)).transpose()?;
     let vendor_phone = req.vendor_phone.as_deref().map(normalize_phone).transpose().map_err(AppError::bad)?.flatten();
     let note = clean_note(req.note.as_deref(), 300)?;
+    let language = super::clean_language(req.language.as_deref())?;
     let start = sane_date(&req.start_date, "start date")?;
     let end = req.end_date.as_deref().filter(|e| !e.is_empty()).map(|e| sane_date(e, "end date")).transpose()?;
     if end.is_some_and(|e| e < start) {
@@ -390,8 +396,8 @@ pub async fn put(
         None => {
             let usual = usual.ok_or_else(|| AppError::bad("a new delivery needs its usual quantity and price"))?;
             sqlx::query(
-                "INSERT INTO delivery_items (id, name, kind, unit, vendor, vendor_phone, price_kind, start_date, end_date, note, created_by, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO delivery_items (id, name, kind, unit, vendor, vendor_phone, price_kind, start_date, end_date, note, language, created_by, created_at, updated_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             )
             .bind(&id)
             .bind(&name)
@@ -403,6 +409,7 @@ pub async fn put(
             .bind(start.to_string())
             .bind(end.map(|e| e.to_string()))
             .bind(&note)
+            .bind(&language)
             .bind(&user.id)
             .bind(now)
             .bind(now)
@@ -433,7 +440,7 @@ pub async fn put(
             }
             sqlx::query(
                 "UPDATE delivery_items SET name = ?, kind = ?, unit = ?, vendor = ?, vendor_phone = ?, price_kind = ?, start_date = ?,
-                 end_date = ?, note = ?, updated_at = ? WHERE id = ?",
+                 end_date = ?, note = ?, language = ?, updated_at = ? WHERE id = ?",
             )
             .bind(&name)
             .bind(&req.kind)
@@ -444,6 +451,7 @@ pub async fn put(
             .bind(start.to_string())
             .bind(end.map(|e| e.to_string()))
             .bind(&note)
+            .bind(&language)
             .bind(now)
             .bind(&id)
             .execute(&mut *tx)

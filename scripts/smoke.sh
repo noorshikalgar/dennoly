@@ -456,6 +456,35 @@ expect 403 "a member cannot remove a delivery" "$MEMBER" DELETE "/api/deliveries
 expect 200 "the admin removes one added by mistake" "$ADMIN" DELETE "/api/deliveries/$PAPER"
 expect 404 "and it is gone" "$MEMBER" GET "/api/deliveries/$PAPER"
 
+# --- month end: languages and the payments export -------------------------------
+[ "$(api "$ADMIN" PUT "/api/helpers/$MEENA" '{"name":"Meena tai","work":"maid","start_date":"2025-03-01","language":"mr"}' | jget "['language']")" = "mr" ] || fail "helper language"
+expect 400 "an unsupported slip language" "$ADMIN" PUT "/api/helpers/$MEENA" '{"name":"Meena tai","work":"maid","start_date":"2025-03-01","language":"fr"}'
+[ "$(api "$MEMBER" GET "/api/helpers/$MEENA" | jget "['language']")" = "mr" ] || fail "language kept"
+ok "a helper's slip goes in their own language (Marathi)"
+api "$ADMIN" PUT "/api/helpers/$MEENA/payouts/2026-11" "{\"paid_on\":\"$TODAY\",\"method\":\"cash\"}" > /dev/null
+api "$ADMIN" PUT "/api/deliveries/$MILK/payments/2026-11" "{\"paid_on\":\"$TODAY\",\"method\":\"upi\"}" > /dev/null
+api "$ADMIN" PUT "/api/helpers/$MEENA" '{"name":"=HYPERLINK(\"http://evil\")","work":"maid","start_date":"2025-03-01","language":"mr"}' > /dev/null
+HDR=$(curl -s -o /dev/null -D - -b "$MEMBER" "$BASE/api/export/payments.csv?from=2026-11&to=2026-11")
+echo "$HDR" | grep -qi '^content-type: text/csv' && echo "$HDR" | grep -qi 'filename="dennoly-payments-2026-11-to-2026-11.csv"' && echo "$HDR" | grep -qi '^cache-control: no-store' || fail "csv headers: $HDR"
+curl -s -b "$MEMBER" "$BASE/api/export/payments.csv?from=2026-11&to=2026-11" | python -c "
+import sys,csv,io
+raw=sys.stdin.read()
+assert raw.startswith('﻿Month,Paid on,Type,Name,Work or item,Vendor,Method,Amount,Paid by'), raw[:90]
+rows=list(csv.reader(io.StringIO(raw.lstrip('﻿'))))[1:]
+by={r[2]:r for r in rows}
+assert by['Salary'][3].startswith(\"'=HYPERLINK\") and by['Salary'][7]=='4500.00' and by['Salary'][6]=='cash', by['Salary']
+assert by['Delivery'][3]=='Gokul cow milk' and by['Delivery'][5]=='Gokul dairy' and by['Delivery'][7]=='1663.00', by['Delivery']
+assert len(rows)==2 and all(r[8]=='Asha K' for r in rows), rows
+" || fail "payments csv"
+ok "the payments export: salaries and bills, amounts in rupees, formulas defused"
+api "$ADMIN" PUT "/api/helpers/$MEENA" '{"name":"Meena tai","work":"maid","start_date":"2025-03-01","language":"mr"}' > /dev/null
+[ "$(curl -s -b "$MEMBER" "$BASE/api/export/payments.csv?from=2026-10&to=2026-10" | wc -l)" = "1" ] || fail "empty month"
+ok "a month with nothing paid exports only the header"
+expect 400 "months in the wrong order" "$MEMBER" GET "/api/export/payments.csv?from=2026-12&to=2026-01"
+expect 400 "more than ten years at once" "$MEMBER" GET "/api/export/payments.csv?from=2000-01&to=2026-01"
+expect 400 "a month that is not one" "$MEMBER" GET "/api/export/payments.csv?from=2026-13"
+expect 401 "the export needs a signed-in member" "$ANON" GET /api/export/payments.csv
+
 # --- backups ------------------------------------------------------------------
 expect 403 "only an admin sees backups" "$MEMBER" GET /api/admin/backups
 expect 403 "only an admin takes backups" "$MEMBER" POST /api/admin/backups

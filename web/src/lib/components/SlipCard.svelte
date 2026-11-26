@@ -159,7 +159,8 @@
 {#if sharing && view}
 	<ShareSheet
 		title={t('slip.send')}
-		text={slipText(helper.name, view.slip, monthMarks, view.payout, me.household, me.currency)}
+		compose={() => slipText(helper.name, view!.slip, monthMarks, view!.payout, me.household, me.currency)}
+		lang={helper.language}
 		name={helper.name}
 		phone={helper.phone}
 		onclose={() => (sharing = false)}

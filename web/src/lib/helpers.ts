@@ -5,7 +5,7 @@ import { Baby, Car, ChefHat, CookingPot, Shield, Sparkles, SprayCan, Sprout, Use
 import type { Component } from 'svelte';
 import type { TermsDraft } from './components/TermsFields.svelte';
 import { amountInputValue, formatMoney, parseAmount } from './format';
-import { INTL_LOCALE, i18n, t, type MessageKey } from './i18n/index.svelte';
+import { INTL_LOCALE, currentLocale, t, type MessageKey } from './i18n/index.svelte';
 import type { Helper, Terms, Work } from './types';
 
 export const WORKS: { key: Work; icon: Component; label: MessageKey }[] = [
@@ -30,7 +30,7 @@ export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 /** The name of a weekday (0 = Monday) in the app's language. */
 export function weekdayName(day: number, style: 'short' | 'long' | 'narrow' = 'short'): string {
 	// 2 Nov 2026 was a Monday.
-	return new Intl.DateTimeFormat(INTL_LOCALE[i18n.locale], { weekday: style }).format(new Date(2026, 10, 2 + day));
+	return new Intl.DateTimeFormat(INTL_LOCALE[currentLocale()], { weekday: style }).format(new Date(2026, 10, 2 + day));
 }
 
 export const isOff = (bits: number, day: number) => (bits & (1 << day)) !== 0;

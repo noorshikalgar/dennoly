@@ -34,6 +34,7 @@ struct HelperRow {
     start_date: String,
     end_date: Option<String>,
     note: Option<String>,
+    language: Option<String>,
     created_at: i64,
     updated_at: i64,
 }
@@ -66,6 +67,8 @@ pub struct HelperDto {
     start_date: NaiveDate,
     end_date: Option<NaiveDate>,
     note: Option<String>,
+    /// The language their slip is sent in (None: the sender's).
+    language: Option<String>,
     /// Whether they work for the household in the month asked about.
     active: bool,
     /// The terms in force in that month (or, before they joined, their first).
@@ -118,6 +121,7 @@ fn to_dto(row: HelperRow, history: &[(Month, Terms)], month: Month, with_history
         start_date: start,
         end_date: end,
         note: row.note,
+        language: row.language,
         active: estimate.employed_days > 0,
         terms: TermsDto { from_month, terms },
         estimate,
@@ -128,7 +132,7 @@ fn to_dto(row: HelperRow, history: &[(Month, Terms)], month: Month, with_history
     })
 }
 
-const HELPER_COLUMNS: &str = "id, name, work, phone, color, start_date, end_date, note, created_at, updated_at";
+const HELPER_COLUMNS: &str = "id, name, work, phone, color, start_date, end_date, note, language, created_at, updated_at";
 const TERMS_COLUMNS: &str = "helper_id, from_month, pay_kind, amount, week_offs, paid_leaves, extra_rate";
 
 pub(super) async fn history_of(db: impl sqlx::SqliteExecutor<'_>, id: &str) -> AppResult<Vec<(Month, Terms)>> {
@@ -239,6 +243,7 @@ pub struct HelperIn {
     start_date: String,
     end_date: Option<String>,
     note: Option<String>,
+    language: Option<String>,
     /// Needed when adding a helper; when editing one, it changes the terms
     /// they started on.
     terms: Option<TermsIn>,
@@ -283,6 +288,7 @@ pub async fn put(
     let work = Work::parse(&req.work).ok_or_else(|| AppError::bad("unknown kind of work"))?;
     let phone = req.phone.as_deref().map(normalize_phone).transpose().map_err(AppError::bad)?.flatten();
     let note = clean_note(req.note.as_deref(), 500)?;
+    let language = super::clean_language(req.language.as_deref())?;
     let start = checked_date(&req.start_date, "start date")?;
     let end = req.end_date.as_deref().filter(|e| !e.is_empty()).map(|e| checked_date(e, "end date")).transpose()?;
     if end.is_some_and(|e| e < start) {
@@ -297,8 +303,8 @@ pub async fn put(
     if exists.is_none() {
         let terms = terms.ok_or_else(|| AppError::bad("a new helper needs their pay"))?;
         sqlx::query(
-            "INSERT INTO helpers (id, name, work, phone, color, start_date, end_date, note, created_by, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO helpers (id, name, work, phone, color, start_date, end_date, note, language, created_by, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(&id)
         .bind(&name)
@@ -308,6 +314,7 @@ pub async fn put(
         .bind(start.to_string())
         .bind(end.map(|e| e.to_string()))
         .bind(&note)
+        .bind(&language)
         .bind(&user.id)
         .bind(now)
         .bind(now)
@@ -331,13 +338,14 @@ pub async fn put(
                 return Err(super::money::locked());
             }
         }
-        sqlx::query("UPDATE helpers SET name = ?, work = ?, phone = ?, start_date = ?, end_date = ?, note = ?, updated_at = ? WHERE id = ?")
+        sqlx::query("UPDATE helpers SET name = ?, work = ?, phone = ?, start_date = ?, end_date = ?, note = ?, language = ?, updated_at = ? WHERE id = ?")
             .bind(&name)
             .bind(work.as_str())
             .bind(&phone)
             .bind(start.to_string())
             .bind(end.map(|e| e.to_string()))
             .bind(&note)
+            .bind(&language)
             .bind(now)
             .bind(&id)
             .execute(&mut *tx)

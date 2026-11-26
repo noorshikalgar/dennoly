@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { i18n, inLocale, t } from './i18n/index.svelte';
 import { slipRows, slipText } from './slip';
 import type { DayMark, Slip } from './types';
 
@@ -56,5 +57,13 @@ describe('the slip', () => {
 		const partial: Slip = { ...readme, days: { ...readme.days, employed_days: 6 }, base: 120000, leave_deduction: 0, recoveries: [], total: -380000 };
 		expect(slipRows(partial)[0].detail).toBe('For 6 of 30 days (₹6,000 a month)');
 		expect(slipText('Joy', partial, [], null, null)).toContain('*Still owed by them: ₹3,800*');
+	});
+
+	it("goes out in the helper's own language, leaving the app as it was", () => {
+		const text = inLocale('mr', () => slipText('मीना', readme, [], null, null));
+		expect(text).toContain('पगार');
+		expect(text).toContain('*द्यायचे: ₹४,७००*');
+		expect(i18n.locale).toBe('en');
+		expect(t('slip.salary')).toBe('Salary');
 	});
 });

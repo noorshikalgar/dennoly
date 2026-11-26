@@ -124,7 +124,8 @@
 {#if sharing}
 	<ShareSheet
 		title={t('dbill.send')}
-		text={billText(item, b, item.payment, me.household, me.currency)}
+		compose={() => billText(item, b, item.payment, me.household, me.currency)}
+		lang={item.language}
 		name={item.vendor || item.name}
 		phone={item.vendor_phone}
 		onclose={() => (sharing = false)}

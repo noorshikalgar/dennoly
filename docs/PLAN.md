@@ -107,13 +107,16 @@ Each phase is built on its own branch, tested end to end, and merged into main.
 - "Going away": pause every delivery at once. Today's quantity with − / +
   on Home. Day changes and pauses work offline.
 
-### Phase 5: month end
+### Phase 5: month end (done)
 - One month-end screen: every helper's slip and every vendor's bill, what is
   paid and what is left.
 - **Send on WhatsApp**: a clear slip or bill in the person's language, straight
   to their number (wa.me) or through the phone's share sheet.
 - Mark paid; a badge in the navigation while bills are open.
-- CSV export of what was paid, so it can be added to Pennoly.
+- CSV export of what was paid (a month or a year), so it can be added to
+  Pennoly; formulas in names are defused.
+- Each helper and vendor can have their own slip language; the share sheet
+  starts in it and can switch.
 
 ### Phase 6: release
 - Year view per helper (days worked, leaves, paid in total) and per item.

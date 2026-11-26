@@ -109,6 +109,8 @@ export interface Helper {
 	start_date: string;
 	end_date: string | null;
 	note: string | null;
+	/** The language their slip is sent in; null: the sender's. */
+	language: Locale | null;
 	active: boolean;
 	terms: TermsFrom;
 	estimate: Estimate;
@@ -126,6 +128,7 @@ export interface HelperInput {
 	start_date: string;
 	end_date: string | null;
 	note: string | null;
+	language?: Locale | null;
 	terms?: Terms;
 }
 
@@ -258,6 +261,7 @@ export interface Delivery {
 	start_date: string;
 	end_date: string | null;
 	note: string | null;
+	language: Locale | null;
 	usual: UsualFrom;
 	today: { date: string; qty: number; paused: boolean; changed: boolean } | null;
 	bill: Bill;
@@ -279,6 +283,7 @@ export interface DeliveryInput {
 	start_date: string;
 	end_date: string | null;
 	note: string | null;
+	language?: Locale | null;
 	usual?: Usual;
 }
 
