@@ -8,9 +8,9 @@
 	import { amountInputValue, parseAmount, today } from '$lib/format';
 	import { WEEKDAYS, formatPhone, weekdayName } from '$lib/helpers';
 	import { uuid } from '$lib/id';
-	import { t } from '$lib/i18n/index.svelte';
+	import { LANGUAGES, t } from '$lib/i18n/index.svelte';
 	import { toast } from '$lib/stores.svelte';
-	import type { Delivery, DeliveryKind, PriceKind, Unit } from '$lib/types';
+	import type { Delivery, DeliveryKind, Locale, PriceKind, Unit } from '$lib/types';
 	import Modal from './Modal.svelte';
 
 	let { item = null, onsaved, onclose }: { item?: Delivery | null; onsaved: (d: Delivery) => void; onclose: () => void } = $props();
@@ -31,6 +31,7 @@
 	let stopped = $state(!!initial?.end_date);
 	let end = $state(initial?.end_date ?? today());
 	let note = $state(initial?.note ?? '');
+	let language = $state<string>(initial?.language ?? '');
 	let error = $state('');
 	let busy = $state(false);
 	let nameTouched = $state(!!initial);
@@ -76,6 +77,7 @@
 				start_date: start,
 				end_date: stopped ? end : null,
 				note: note.trim() || null,
+				language: (language || null) as Locale | null,
 				usual
 			});
 			toast(initial ? t('helpers.saved', { name: saved.name }) : t('helpers.added', { name: saved.name }), 'success');
@@ -197,6 +199,13 @@
 				</div>
 			{/if}
 		{/if}
+		<div>
+			<label class="label" for="d-lang">{t('share.billLanguage')}</label>
+			<select id="d-lang" class="input" bind:value={language}>
+				<option value="">{t('share.sameAsMine')}</option>
+				{#each LANGUAGES as l (l.code)}<option value={l.code}>{l.label}</option>{/each}
+			</select>
+		</div>
 		<div>
 			<label class="label" for="d-note">{t('helpers.note')}</label>
 			<input id="d-note" class="input" maxlength="300" bind:value={note} placeholder={t('dform.notePlaceholder')} />

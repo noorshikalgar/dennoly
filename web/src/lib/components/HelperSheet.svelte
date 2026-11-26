@@ -7,9 +7,9 @@
 	import { today } from '$lib/format';
 	import { WORKS, draftFrom, formatPhone, termsFrom } from '$lib/helpers';
 	import { uuid } from '$lib/id';
-	import { t } from '$lib/i18n/index.svelte';
+	import { LANGUAGES, t } from '$lib/i18n/index.svelte';
 	import { toast } from '$lib/stores.svelte';
-	import type { Helper, Work } from '$lib/types';
+	import type { Helper, Locale, Work } from '$lib/types';
 	import Modal from './Modal.svelte';
 	import TermsFields from './TermsFields.svelte';
 
@@ -31,6 +31,7 @@
 	let left = $state(!!initial?.end_date || startLeaving);
 	let end = $state(initial?.end_date ?? today());
 	let note = $state(initial?.note ?? '');
+	let language = $state<string>(initial?.language ?? '');
 	let draft = $state(draftFrom(initial?.history?.[0] ?? initial?.terms ?? null));
 	let busy = $state(false);
 	let error = $state('');
@@ -60,6 +61,7 @@
 				start_date: start,
 				end_date: left ? end : null,
 				note: note.trim() || null,
+				language: (language || null) as Locale | null,
 				terms
 			});
 			toast(initial ? t('helpers.saved', { name: saved.name }) : t('helpers.added', { name: saved.name }), 'success');
@@ -135,6 +137,13 @@
 			</div>
 		{/if}
 
+		<div>
+			<label class="label" for="h-lang">{t('share.slipLanguage')}</label>
+			<select id="h-lang" class="input" bind:value={language}>
+				<option value="">{t('share.sameAsMine')}</option>
+				{#each LANGUAGES as l (l.code)}<option value={l.code}>{l.label}</option>{/each}
+			</select>
+		</div>
 		<div>
 			<label class="label" for="h-note">{t('helpers.note')}</label>
 			<textarea id="h-note" class="input h-auto min-h-20 py-2.5" maxlength="500" bind:value={note} placeholder={t('helpers.notePlaceholder')}></textarea>

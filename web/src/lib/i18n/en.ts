@@ -468,6 +468,27 @@ export const en = {
 	'unitw.can': "can",
 	'unitw.bunch': "bunch",
 
+	'nav.monthEnd': "Month end",
+	'nav.monthEndShort': "Pay",
+	'mend.title': "Month end",
+	'mend.subtitle': "Every salary and every bill of the month: send it, pay it, done.",
+	'mend.toPay': "Still to pay",
+	'mend.paid': "Paid",
+	'mend.openN': "{n} not paid yet",
+	'mend.allPaid': "All paid",
+	'mend.pending': "Not paid yet",
+	'mend.nothing': "Nothing due",
+	'mend.pay': "Pay",
+	'mend.sendTo': "Send to {name} on WhatsApp",
+	'mend.empty': "Nobody worked for the home and nothing was delivered this month.",
+	'mend.export': "Download what was paid",
+	'mend.exportHint': "A spreadsheet (CSV) of salaries and bills paid, to add to Pennoly or your own accounts.",
+	'mend.wholeYear': "All of {year}",
+	'share.language': "Language of the message",
+	'share.sameAsMine': "The language of whoever sends it",
+	'share.slipLanguage': "Language of their slip",
+	'share.billLanguage': "Language of the bill",
+
 	'errors.generic': 'Something went wrong. Please try again.',
 	'errors.network': 'Cannot reach the server. Check your connection.'
 } as const;

@@ -2,7 +2,7 @@
 // looked at, a signal that something changed, and what needs attention.
 
 import { api } from './api';
-import { isMonth, thisMonth } from './format';
+import { isMonth, shiftMonth, thisMonth } from './format';
 import type { Member } from './types';
 
 export const data = $state<{ members: Member[]; loaded: boolean }>({
@@ -40,6 +40,14 @@ export function changed() {
 /** Counts shown as badges in the navigation, by section. */
 export const alerts = $state<Record<string, number>>({});
 
+/** What is still unpaid from last month (slips and bills with something due). */
 export async function refreshAlerts() {
-	/* Filled in as sections arrive (bills to settle at month end). */
+	const last = shiftMonth(thisMonth(), -1);
+	try {
+		const [slips, bills] = await Promise.all([api.slips(last), api.bills(last)]);
+		alerts.monthEnd =
+			slips.filter((s) => !s.payout && s.slip.total > 0).length + bills.filter((b) => !b.payment && b.bill.total > 0).length;
+	} catch {
+		/* offline: keep what was shown */
+	}
 }

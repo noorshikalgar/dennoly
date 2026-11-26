@@ -65,7 +65,8 @@ for name, work, phone, start, note, terms in helpers:
         return {"pay_kind": row[1], "amount": row[2], "week_offs": row[3], "paid_leaves": row[4], "extra_rate": row[5]}
 
     asha.call("PUT", f"/helpers/{hid}", {"name": name, "work": work, "phone": phone or None, "start_date": start,
-                                         "note": note, "terms": t(first)})
+                                         "note": note, "terms": t(first),
+                                         "language": {"Sunita Jadhav": "mr", "Lata Pawar": "hi"}.get(name)})
     for row in changes:
         asha.call("PUT", f"/helpers/{hid}/terms/{row[0]}", t(row))
 
@@ -150,6 +151,7 @@ for name, kind, unit, vendor, phone, price_kind, (qty, days, price), note in del
     dids[name] = did
     asha.call("PUT", f"/deliveries/{did}", {"name": name, "kind": kind, "unit": unit, "vendor": vendor, "vendor_phone": phone or None,
                                             "price_kind": price_kind, "start_date": two_months_ago.isoformat(), "note": note,
+                                            "language": "mr" if kind == "milk" else None,
                                             "usual": {"qty": qty, "days": days, "price": price}})
 milk = dids["Gokul cow milk"]
 asha.call("PUT", f"/deliveries/{milk}/usual/{last_month_end.replace(day=16).isoformat()}", {"qty": 1000, "days": EVERY, "price": 6400})

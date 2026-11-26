@@ -468,6 +468,27 @@ export const hi: Record<MessageKey, string> = {
 	'unitw.can': "कैन",
 	'unitw.bunch': "गड्डी",
 
+	'nav.monthEnd': "महीने का हिसाब",
+	'nav.monthEndShort': "हिसाब",
+	'mend.title': "महीने का हिसाब",
+	'mend.subtitle': "महीने का हर वेतन और हर बिल: भेजें, चुकाएँ, हो गया।",
+	'mend.toPay': "अभी देना है",
+	'mend.paid': "दिया",
+	'mend.openN': "{n} अभी बाक़ी",
+	'mend.allPaid': "सब चुका दिया",
+	'mend.pending': "अभी नहीं दिया",
+	'mend.nothing': "कुछ देना नहीं",
+	'mend.pay': "दें",
+	'mend.sendTo': "{name} को WhatsApp पर भेजें",
+	'mend.empty': "इस महीने न किसी ने काम किया, न कुछ डिलीवर हुआ।",
+	'mend.export': "जो दिया उसे डाउनलोड करें",
+	'mend.exportHint': "दिए गए वेतन और बिलों की स्प्रेडशीट (CSV), Pennoly या अपने हिसाब में जोड़ने के लिए।",
+	'mend.wholeYear': "पूरा {year}",
+	'share.language': "संदेश की भाषा",
+	'share.sameAsMine': "भेजने वाले की भाषा",
+	'share.slipLanguage': "उनकी पर्ची की भाषा",
+	'share.billLanguage': "बिल की भाषा",
+
 	'errors.generic': 'कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।',
 	'errors.network': 'सर्वर से संपर्क नहीं हो पा रहा। अपना कनेक्शन देखें।'
 };

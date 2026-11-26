@@ -1,7 +1,7 @@
-import { INTL_LOCALE, i18n } from './i18n/index.svelte';
+import { INTL_LOCALE, currentLocale } from './i18n/index.svelte';
 import type { Paise } from './types';
 
-const intl = () => INTL_LOCALE[i18n.locale];
+const intl = () => INTL_LOCALE[currentLocale()];
 
 // ---- money -----------------------------------------------------------------
 

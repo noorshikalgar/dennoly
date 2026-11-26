@@ -10,6 +10,7 @@ mod account;
 mod admin;
 mod attendance;
 mod deliveries;
+mod export;
 mod helpers;
 mod money;
 
@@ -39,6 +40,7 @@ pub fn api() -> Router<AppState> {
         .route("/deliveries/{id}/pauses/{pid}", put(deliveries::put_pause).delete(deliveries::remove_pause))
         .route("/deliveries/{id}/payments/{month}", put(deliveries::pay).delete(deliveries::reopen))
         .route("/bills", get(deliveries::month_bills))
+        .route("/export/payments.csv", get(export::payments_csv))
         .route("/helpers/{id}/terms/{month}", put(helpers::put_terms).delete(helpers::remove_terms))
         .route("/admin/users", get(admin::list).post(admin::create))
         .route("/admin/users/{id}", patch(admin::update).delete(admin::remove))
@@ -48,4 +50,13 @@ pub fn api() -> Router<AppState> {
         .layer(CompressionLayer::new())
         // Unknown API paths are a JSON 404, never the web app's index.html.
         .fallback(|| async { crate::error::AppError::NotFound })
+}
+
+/// A slip or bill language: en, hi, mr, or none (empty).
+pub(crate) fn clean_language(raw: Option<&str>) -> crate::error::AppResult<Option<String>> {
+    match raw.map(str::trim).filter(|l| !l.is_empty()) {
+        None => Ok(None),
+        Some(l @ ("en" | "hi" | "mr")) => Ok(Some(l.to_owned())),
+        Some(_) => Err(crate::error::AppError::bad("unsupported language")),
+    }
 }
