@@ -19,6 +19,8 @@ SITE = "https://noorshikalgar.github.io/dennoly"
 LANGS = ["en", "hi", "mr"]
 NAME = '<span translate="no">Dennoly</span>'
 ATTRIBUTE_KEYS = {"title", "description", "og_locale", "nav_label"}
+# Taken by site/shots.py for every language.
+SHOTS = ["home", "phones", "calendar", "slip", "milk", "deliveries", "month-end", "year", "members"]
 
 template = (HERE / "template.html").read_text(encoding="utf-8")
 strings = json.loads((HERE / "strings.json").read_text(encoding="utf-8"))
@@ -32,7 +34,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 for old in OUT.iterdir():
     shutil.rmtree(old) if old.is_dir() else old.unlink()
 shutil.copy(HERE / "style.css", OUT / "style.css")
-shutil.copytree(HERE / "img", OUT / "img")
+shutil.copytree(HERE / "img", OUT / "img", ignore=shutil.ignore_patterns("*.png"))
 # The logo comes from the app itself, so the two never drift apart.
 for icon in ["icon.svg", "icon-192.png"]:
     shutil.copy(HERE.parent / "web" / "static" / "icons" / icon, OUT / "img" / icon)
@@ -40,12 +42,21 @@ for icon in ["icon.svg", "icon-192.png"]:
 
 for lang in LANGS:
     sub = "" if lang == "en" else f"{lang}/"
-    values = {k: html.escape(v) for k, v in strings[lang].items()}
+    # Plain text is escaped. "_list" values are bullet points separated by
+    # "|"; "_html" values are our own markup (a link, bold) and go in as is.
+    values = {}
+    for k, v in strings[lang].items():
+        if k.endswith("_list"):
+            values[k] = "".join(f"<li>{html.escape(item.strip())}</li>" for item in v.split("|"))
+        elif k.endswith("_html"):
+            values[k] = v
+        else:
+            values[k] = html.escape(v)
     # Translation tools (Chrome's "translate this page") turn the name into
     # a word; mark it as not to be translated wherever it is text.
     # Values used inside attributes (title, description, alt) stay plain.
     for k, v in values.items():
-        if k not in ATTRIBUTE_KEYS and not k.startswith("alt_"):
+        if k not in ATTRIBUTE_KEYS and not k.startswith("alt_") and not k.endswith("_html"):
             values[k] = v.replace("Dennoly", NAME)
     values.update(
         lang=lang,
@@ -66,6 +77,6 @@ for lang in LANGS:
     target = OUT / sub / "index.html"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(page, encoding="utf-8")
-    for shot in ["home", "phone-home", "phone-calendar", "phone-slip", "phone-milk", "phone-month-end", "phone-tour"]:
-        assert (HERE / "img" / lang / f"{shot}.png").exists(), f"missing screenshot img/{lang}/{shot}.png"
+    for shot in SHOTS:
+        assert (HERE / "img" / lang / f"{shot}.webp").exists(), f"missing screenshot img/{lang}/{shot}.webp (run site/shots.py)"
     print(f"wrote {target.relative_to(OUT)}")
