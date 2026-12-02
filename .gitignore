@@ -14,6 +14,7 @@ web/dev-dist/
 # Runtime data
 /data/
 /data-test/
+/data-shots/
 *.db
 *.sqlite
 

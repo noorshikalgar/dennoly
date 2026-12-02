@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0369a1">
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{description}}">
-<meta property="og:image" content="{{site}}/img/{{lang}}/home.png">
+<meta property="og:image" content="{{site}}/img/{{lang}}/home.webp">
 <meta property="og:locale" content="{{og_locale}}">
 <link rel="canonical" href="{{site}}{{path}}">
 <link rel="alternate" hreflang="en" href="{{site}}/">
@@ -21,182 +21,346 @@
 </head>
 <body>
 
-<header class="top">
-	<div class="wrap top-row">
-		<a class="brand" href="{{root}}{{lang_path}}"><img src="{{root}}img/icon.svg" alt="" width="34" height="34"><span translate="no">Dennoly</span></a>
-		<nav class="links" aria-label="{{nav_label}}">
+<nav aria-label="{{nav_label}}">
+	<div class="wrap">
+		<a class="brand" href="#top"><img src="{{root}}img/icon.svg" alt=""><span translate="no">Dennoly</span></a>
+		<div class="links">
+			<a href="#why">{{nav_why}}</a>
 			<a href="#features">{{nav_features}}</a>
 			<a href="#month-end">{{nav_month}}</a>
+			<a href="#phone">{{nav_phone}}</a>
+			<a href="#compare">{{nav_compare}}</a>
 			<a href="#install">{{nav_install}}</a>
-			<a href="https://github.com/noorshikalgar/dennoly">GitHub</a>
-		</nav>
-		<nav class="langs" aria-label="Language · भाषा">
+			<a href="#faq">{{nav_faq}}</a>
+		</div>
+		<div class="langs" role="navigation" aria-label="Language · भाषा">
 			<a href="{{root}}" lang="en" hreflang="en" {{current_en}}>English</a>
 			<a href="{{root}}hi/" lang="hi" hreflang="hi" {{current_hi}}>हिंदी</a>
 			<a href="{{root}}mr/" lang="mr" hreflang="mr" {{current_mr}}>मराठी</a>
-		</nav>
+		</div>
+		<a class="btn btn-ghost gh" href="https://github.com/noorshikalgar/dennoly">
+			<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+			GitHub
+		</a>
+	</div>
+</nav>
+
+<header class="hero" id="top">
+	<div class="wrap">
+		<h1>{{hero_a}} <span>{{hero_b}}</span>{{hero_c}}</h1>
+		<p class="lead">{{hero_lead}}</p>
+		<div class="cta">
+			<a class="btn btn-primary" href="#install">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>
+				{{cta_install}}
+			</a>
+			<a class="btn btn-ghost" href="#features">{{cta_features}}</a>
+		</div>
+		<div class="chips">
+			<span class="chip">{{chip_open}}</span>
+			<span class="chip">{{chip_free}}</span>
+			<span class="chip">{{chip_private}}</span>
+			<span class="chip">English · हिंदी · मराठी</span>
+		</div>
+		<div class="showcase">
+			<div class="frame">
+				<div class="bar"><i></i><i></i><i></i></div>
+				<img src="{{root}}img/{{lang}}/home.webp" alt="{{alt_home}}" width="1600" height="1000">
+			</div>
+			<img class="phones" src="{{root}}img/{{lang}}/phones.webp" alt="{{alt_phones}}" width="1400" height="958" loading="lazy">
+		</div>
 	</div>
 </header>
 
-<main>
-	<section class="hero">
-		<div class="wrap hero-grid">
-			<div>
-				<span class="eyebrow">{{hero_eyebrow}}</span>
-				<h1>{{hero_title}}</h1>
-				<p class="lead">{{hero_lead}}</p>
-				<div class="cta">
-					<a class="btn btn-primary" href="#install">{{cta_install}}</a>
-					<a class="btn btn-ghost" href="https://github.com/noorshikalgar/dennoly">{{cta_github}}</a>
-				</div>
-				<ul class="ticks">
-					<li>{{tick_free}}</li>
-					<li>{{tick_private}}</li>
-					<li>{{tick_langs}}</li>
-				</ul>
-			</div>
-			<figure class="hero-shot">
-				<img class="desk" src="{{root}}img/{{lang}}/home.png" alt="{{alt_home}}" width="1280" height="820">
-				<img class="phone" src="{{root}}img/{{lang}}/phone-home.png" alt="{{alt_phone_home}}" width="390" height="844">
-			</figure>
+<section class="why" id="why">
+	<div class="wrap">
+		<div class="section-head">
+			<span class="eyebrow">{{why_eyebrow}}</span>
+			<h2>{{why_title}}</h2>
+			<p>{{why_lead}}</p>
 		</div>
-	</section>
+		<div class="grid-3">
+			<div class="card">
+				<div class="icon warm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M16 2v20"/></svg></div>
+				<h3>{{p1_t}}</h3>
+				<p>{{p1_p}}</p>
+			</div>
+			<div class="card">
+				<div class="icon warm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
+				<h3>{{p2_t}}</h3>
+				<p>{{p2_p}}</p>
+			</div>
+			<div class="card">
+				<div class="icon warm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg></div>
+				<h3>{{p3_t}}</h3>
+				<p>{{p3_p}}</p>
+			</div>
+		</div>
+		<div class="answer">
+			<img src="{{root}}img/icon.svg" alt="">
+			<p>{{answer_html}}</p>
+		</div>
+	</div>
+</section>
 
-	<section id="features" class="band">
-		<div class="wrap">
+<section id="features">
+	<div class="wrap">
+		<div class="section-head center" style="text-align:center">
 			<span class="eyebrow">{{features_eyebrow}}</span>
 			<h2>{{features_title}}</h2>
-			<div class="cards">
-				<article class="card"><span class="ic">🧹</span><h3>{{f_helpers_t}}</h3><p>{{f_helpers_p}}</p></article>
-				<article class="card"><span class="ic">✅</span><h3>{{f_marks_t}}</h3><p>{{f_marks_p}}</p></article>
-				<article class="card"><span class="ic">💰</span><h3>{{f_money_t}}</h3><p>{{f_money_p}}</p></article>
-				<article class="card"><span class="ic">🥛</span><h3>{{f_deliveries_t}}</h3><p>{{f_deliveries_p}}</p></article>
-				<article class="card"><span class="ic">💬</span><h3>{{f_whatsapp_t}}</h3><p>{{f_whatsapp_p}}</p></article>
-				<article class="card"><span class="ic">👨‍👩‍👧</span><h3>{{f_family_t}}</h3><p>{{f_family_p}}</p></article>
+		</div>
+		<div class="features">
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+				<h3>{{f1_t}}</h3><ul>{{f1_list}}</ul>
+			</div>
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></div>
+				<h3>{{f2_t}}</h3><ul>{{f2_list}}</ul>
+			</div>
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></div>
+				<h3>{{f3_t}}</h3><ul>{{f3_list}}</ul>
+			</div>
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8"/><path d="M9 2v2.8a4 4 0 0 1-.7 2.2l-.6 1A4 4 0 0 0 7 10.2V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.8a4 4 0 0 0-.7-2.2l-.6-1A4 4 0 0 1 15 4.8V2"/><path d="M7 15a6.5 6.5 0 0 1 5 0 6.5 6.5 0 0 0 5 0"/></svg></div>
+				<h3>{{f4_t}}</h3><ul>{{f4_list}}</ul>
+			</div>
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg></div>
+				<h3>{{f5_t}}</h3><ul>{{f5_list}}</ul>
+			</div>
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></div>
+				<h3>{{f6_t}}</h3><ul>{{f6_list}}</ul>
+			</div>
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg></div>
+				<h3>{{f7_t}}</h3><ul>{{f7_list}}</ul>
+			</div>
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 14 0M2 8.8a15 15 0 0 1 20 0"/></svg></div>
+				<h3>{{f8_t}}</h3><ul>{{f8_list}}</ul>
+			</div>
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg></div>
+				<h3>{{f9_t}}</h3><ul>{{f9_list}}</ul>
 			</div>
 		</div>
-	</section>
+	</div>
+</section>
 
-	<section id="month-end" class="split">
-		<div class="wrap split-grid">
-			<figure class="phones">
-				<img src="{{root}}img/{{lang}}/phone-calendar.png" alt="{{alt_calendar}}" width="390" height="844">
-				<img src="{{root}}img/{{lang}}/phone-slip.png" alt="{{alt_slip}}" width="390" height="844">
-			</figure>
-			<div>
-				<span class="eyebrow">{{month_eyebrow}}</span>
-				<h2>{{month_title}}</h2>
-				<p class="lead">{{month_lead}}</p>
-				<ol class="steps">
-					<li>{{month_s1}}</li>
-					<li>{{month_s2}}</li>
-					<li>{{month_s3}}</li>
-				</ol>
+<section style="padding-top:0">
+	<div class="wrap">
+		<div class="row">
+			<div class="text">
+				<span class="eyebrow">{{r1_eyebrow}}</span>
+				<h2>{{r1_title}}</h2>
+				<p>{{r1_p}}</p>
+				<ul class="ticks">{{r1_list}}</ul>
+			</div>
+			<div class="shot"><img src="{{root}}img/{{lang}}/calendar.webp" alt="{{alt_calendar}}" loading="lazy" width="1600" height="1000"></div>
+		</div>
+
+		<div class="row flip">
+			<div class="text">
+				<span class="eyebrow">{{r2_eyebrow}}</span>
+				<h2>{{r2_title}}</h2>
+				<p>{{r2_p}}</p>
+				<ul class="ticks">{{r2_list}}</ul>
+			</div>
+			<div class="shot"><img src="{{root}}img/{{lang}}/slip.webp" alt="{{alt_slip}}" loading="lazy" width="1600" height="1000"></div>
+		</div>
+
+		<div class="row" id="deliveries">
+			<div class="text">
+				<span class="eyebrow">{{r3_eyebrow}}</span>
+				<h2>{{r3_title}}</h2>
+				<p>{{r3_p}}</p>
+				<ul class="ticks">{{r3_list}}</ul>
+			</div>
+			<div class="stack">
+				<div class="shot"><img src="{{root}}img/{{lang}}/milk.webp" alt="{{alt_milk}}" loading="lazy" width="1600" height="1000"></div>
+				<div class="shot"><img src="{{root}}img/{{lang}}/deliveries.webp" alt="{{alt_deliveries}}" loading="lazy" width="1600" height="1000"></div>
 			</div>
 		</div>
-	</section>
 
-	<section class="band">
-		<div class="wrap split-grid">
-			<div>
-				<span class="eyebrow">{{calc_eyebrow}}</span>
-				<h2>{{calc_title}}</h2>
-				<p class="lead">{{calc_lead}}</p>
-				<table class="calc card">
-					<tr><th>{{calc_salary}}</th><td>₹6,000</td></tr>
-					<tr><th>{{calc_leave}}</th><td>−₹300</td></tr>
-					<tr><th>{{calc_advance}}</th><td>−₹1,000</td></tr>
-					<tr class="total"><th>{{calc_total}}</th><td>₹4,700</td></tr>
-				</table>
-				<p class="muted small">{{calc_rules}}</p>
+		<div class="row flip" id="month-end">
+			<div class="text">
+				<span class="eyebrow">{{r4_eyebrow}}</span>
+				<h2>{{r4_title}}</h2>
+				<p>{{r4_p}}</p>
+				<ul class="ticks">{{r4_list}}</ul>
 			</div>
-			<figure class="phones single">
-				<img src="{{root}}img/{{lang}}/phone-month-end.png" alt="{{alt_month_end}}" width="390" height="844">
-			</figure>
-		</div>
-	</section>
-
-	<section class="split">
-		<div class="wrap split-grid">
-			<figure class="phones single">
-				<img src="{{root}}img/{{lang}}/phone-milk.png" alt="{{alt_milk}}" width="390" height="844">
-			</figure>
-			<div>
-				<span class="eyebrow">{{deliv_eyebrow}}</span>
-				<h2>{{deliv_title}}</h2>
-				<p class="lead">{{deliv_lead}}</p>
-				<ol class="steps">
-					<li>{{deliv_s1}}</li>
-					<li>{{deliv_s2}}</li>
-					<li>{{deliv_s3}}</li>
-				</ol>
+			<div class="stack">
+				<div class="shot"><img src="{{root}}img/{{lang}}/month-end.webp" alt="{{alt_month_end}}" loading="lazy" width="1600" height="1000"></div>
+				<div class="shot"><img src="{{root}}img/{{lang}}/year.webp" alt="{{alt_year}}" loading="lazy" width="1600" height="1000"></div>
 			</div>
 		</div>
-	</section>
+	</div>
+</section>
 
-	<section id="phone" class="band">
-		<div class="wrap split-grid">
-			<div>
+<section class="calc" id="sum">
+	<div class="wrap">
+		<div class="section-head center" style="text-align:center">
+			<span class="eyebrow">{{calc_eyebrow}}</span>
+			<h2>{{calc_title}}</h2>
+			<p>{{calc_lead}}</p>
+		</div>
+		<div class="sum">
+			<table>
+				<tr><th>{{calc_salary}}</th><td>₹6,000</td></tr>
+				<tr><th>{{calc_leave}}</th><td>−₹300</td></tr>
+				<tr><th>{{calc_advance}}</th><td>−₹1,000</td></tr>
+				<tr class="total"><th>{{calc_total}}</th><td>₹4,700</td></tr>
+			</table>
+		</div>
+		<div class="rules">
+			<div><b>{{rule1_t}}</b>{{rule1_p}}</div>
+			<div><b>{{rule2_t}}</b>{{rule2_p}}</div>
+			<div><b>{{rule3_t}}</b>{{rule3_p}}</div>
+		</div>
+	</div>
+</section>
+
+<section id="phone">
+	<div class="wrap">
+		<div class="row flip">
+			<div class="text">
 				<span class="eyebrow">{{phone_eyebrow}}</span>
 				<h2>{{phone_title}}</h2>
-				<p class="lead">{{phone_lead}}</p>
-				<div class="how">
-					<div><h3>Android</h3><p>{{phone_android}}</p></div>
-					<div><h3>iPhone</h3><p>{{phone_ios}}</p></div>
+				<p>{{phone_p}}</p>
+				<div class="phone-steps">
+					<div><strong>Android</strong><p>{{phone_android}}</p></div>
+					<div><strong>iPhone</strong><p>{{phone_ios}}</p></div>
+					<div><strong>{{phone_computer_t}}</strong><p>{{phone_computer}}</p></div>
 				</div>
-				<p class="muted small">{{phone_offline}}</p>
 			</div>
-			<figure class="phones single">
-				<img src="{{root}}img/{{lang}}/phone-tour.png" alt="{{alt_tour}}" width="390" height="844">
-			</figure>
+			<div><img src="{{root}}img/{{lang}}/phones.webp" alt="{{alt_phones}}" loading="lazy" width="1400" height="958"></div>
 		</div>
-	</section>
+	</div>
+</section>
 
-	<section class="split">
-		<div class="wrap">
-			<span class="eyebrow">{{trust_eyebrow}}</span>
-			<h2>{{trust_title}}</h2>
-			<div class="cards three">
-				<article class="card"><h3>{{t_private_t}}</h3><p>{{t_private_p}}</p></article>
-				<article class="card"><h3>{{t_tested_t}}</h3><p>{{t_tested_p}} <a href="https://github.com/noorshikalgar/dennoly/blob/main/docs/SECURITY-CHECKS.md">{{t_tested_link}}</a></p></article>
-				<article class="card"><h3>{{t_backup_t}}</h3><p>{{t_backup_p}}</p></article>
+<section class="lang" id="languages">
+	<div class="wrap" style="text-align:center">
+		<span class="eyebrow">{{lang_eyebrow}}</span>
+		<h2>{{lang_title}}</h2>
+		<p class="muted" style="max-width:56ch;margin:14px auto 0;font-size:1.1rem">{{lang_p}}</p>
+		<div class="hello"><span>Welcome</span><span>स्वागत है</span><span>स्वागत आहे</span></div>
+		<img src="{{root}}img/phones-languages.webp" alt="{{alt_languages}}" loading="lazy" width="1400" height="958" style="width:100%;max-width:860px;margin:0 auto">
+		<div class="themes">
+			<span class="swatch"><i style="background:#f5f6fa"></i>{{theme_light}}</span>
+			<span class="swatch"><i style="background:#0d0f17"></i>{{theme_dark}}</span>
+			<span class="swatch"><i style="background:#fdebd6"></i>{{theme_saffron}}</span>
+		</div>
+	</div>
+</section>
+
+<section id="security">
+	<div class="wrap">
+		<div class="row">
+			<div class="text">
+				<span class="eyebrow">{{sec_eyebrow}}</span>
+				<h2>{{sec_title}}</h2>
+				<p>{{sec_p}}</p>
+				<ul class="ticks">{{sec_list}}</ul>
+				<p><a href="https://github.com/noorshikalgar/dennoly/blob/main/docs/THREAT-MODEL.md">{{sec_model}}</a> · <a href="https://github.com/noorshikalgar/dennoly/blob/main/docs/SECURITY-CHECKS.md">{{sec_checks}}</a> · <a href="https://github.com/noorshikalgar/dennoly/blob/main/SECURITY.md">{{sec_report}}</a></p>
 			</div>
-			<p class="small muted center">{{trust_more}} <a href="https://github.com/noorshikalgar/dennoly/blob/main/docs/THREAT-MODEL.md">{{trust_model}}</a> · <a href="https://github.com/noorshikalgar/dennoly/blob/main/SECURITY.md">{{trust_report}}</a></p>
+			<div class="shot"><img src="{{root}}img/{{lang}}/members.webp" alt="{{alt_members}}" loading="lazy" width="1600" height="1000"></div>
 		</div>
-	</section>
+	</div>
+</section>
 
-	<section id="install" class="band">
-		<div class="wrap">
-			<span class="eyebrow">{{install_eyebrow}}</span>
-			<h2>{{install_title}}</h2>
-			<p class="lead">{{install_lead}}</p>
-			<div class="cards two">
-				<article class="card">
-					<h3>Portainer</h3>
-					<ol class="steps small">
-						<li>{{install_p1}}</li>
-						<li>{{install_p2}} <code>deploy/portainer-stack.yml</code></li>
-						<li>{{install_p3}} <code>http://&lt;server&gt;:8890</code></li>
-					</ol>
-				</article>
-				<article class="card">
-					<h3>Docker Compose</h3>
-					<pre><code>git clone https://github.com/noorshikalgar/dennoly
-cd dennoly
-docker compose -f deploy/docker-compose.yml up -d</code></pre>
-					<p class="small muted">{{install_compose}}</p>
-				</article>
-			</div>
-			<p class="small muted center">{{install_https}} {{family_more}} <a href="https://github.com/noorshikalgar/pennoly">Pennoly</a> · <a href="https://github.com/noorshikalgar/fennoly">Fennoly</a></p>
+<section id="compare">
+	<div class="wrap">
+		<div class="section-head">
+			<span class="eyebrow">{{cmp_eyebrow}}</span>
+			<h2>{{cmp_title}}</h2>
+			<p>{{cmp_p}}</p>
 		</div>
-	</section>
-</main>
+		<div class="compare">
+			<table>
+				<thead><tr><th></th><th translate="no">Dennoly</th><th>{{cmp_h_a}}</th><th>{{cmp_h_b}}</th><th>{{cmp_h_c}}</th></tr></thead>
+				<tbody>
+					<tr><th>{{cmp_r1}}</th><td class="us">{{cmp_r1_us}}</td><td>{{cmp_r1_a}}</td><td>{{cmp_r1_b}}</td><td>{{cmp_r1_c}}</td></tr>
+					<tr><th>{{cmp_r2}}</th><td class="us">{{cmp_r2_us}}</td><td>{{cmp_r2_a}}</td><td>{{cmp_r2_b}}</td><td>{{cmp_r2_c}}</td></tr>
+					<tr><th>{{cmp_r3}}</th><td class="us">{{cmp_r3_us}}</td><td>{{cmp_r3_a}}</td><td>{{cmp_r3_b}}</td><td>{{cmp_r3_c}}</td></tr>
+					<tr><th>{{cmp_r4}}</th><td class="us">{{cmp_r4_us}}</td><td>{{cmp_r4_a}}</td><td>{{cmp_r4_b}}</td><td>{{cmp_r4_c}}</td></tr>
+					<tr><th>{{cmp_r5}}</th><td class="us">{{cmp_r5_us}}</td><td>{{cmp_r5_a}}</td><td>{{cmp_r5_b}}</td><td>{{cmp_r5_c}}</td></tr>
+					<tr><th>{{cmp_r6}}</th><td class="us">{{cmp_r6_us}}</td><td>{{cmp_r6_a}}</td><td>{{cmp_r6_b}}</td><td>{{cmp_r6_c}}</td></tr>
+					<tr><th>{{cmp_r7}}</th><td class="us">{{cmp_r7_us}}</td><td>{{cmp_r7_a}}</td><td>{{cmp_r7_b}}</td><td>{{cmp_r7_c}}</td></tr>
+				</tbody>
+			</table>
+		</div>
+		<p style="margin-top:18px;color:var(--muted)">{{cmp_after}}</p>
+	</div>
+</section>
 
-<footer class="foot">
-	<div class="wrap foot-row">
-		<span><img src="{{root}}img/icon.svg" alt="" width="22" height="22"> <span translate="no">Dennoly</span> · {{foot_licence}}</span>
-		<span><a href="https://github.com/noorshikalgar/dennoly">GitHub</a> · <a href="https://github.com/noorshikalgar/dennoly/blob/main/SECURITY.md">{{trust_report}}</a></span>
+<section id="install" style="background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+	<div class="wrap">
+		<div class="section-head center" style="text-align:center">
+			<span class="eyebrow">{{inst_eyebrow}}</span>
+			<h2>{{inst_title}}</h2>
+			<p>{{inst_p}}</p>
+		</div>
+		<div class="steps">
+			<div class="step"><div>
+				<h3>{{s1_t}}</h3>
+				<p>{{s1_html}}</p>
+<pre>curl -LO https://raw.githubusercontent.com/noorshikalgar/dennoly/main/deploy/portainer-stack.yml</pre>
+			</div></div>
+			<div class="step"><div>
+				<h3>{{s2_t}}</h3>
+				<p>{{s2_html}}</p>
+<pre>docker compose -f portainer-stack.yml up -d</pre>
+			</div></div>
+			<div class="step"><div>
+				<h3>{{s3_t}}</h3>
+				<p>{{s3_html}}</p>
+			</div></div>
+			<div class="step"><div>
+				<h3>{{s4_t}}</h3>
+				<p>{{s4_html}}</p>
+			</div></div>
+		</div>
+	</div>
+</section>
+
+<section id="faq">
+	<div class="wrap">
+		<div class="section-head center" style="text-align:center">
+			<span class="eyebrow">{{faq_eyebrow}}</span>
+			<h2>{{faq_title}}</h2>
+		</div>
+		<div class="faq">
+			<details><summary>{{q1}}</summary><p>{{a1}}</p></details>
+			<details><summary>{{q2}}</summary><p>{{a2}}</p></details>
+			<details><summary>{{q3}}</summary><p>{{a3}}</p></details>
+			<details><summary>{{q4}}</summary><p>{{a4}}</p></details>
+			<details><summary>{{q5}}</summary><p>{{a5}}</p></details>
+			<details><summary>{{q6}}</summary><p>{{a6}}</p></details>
+			<details><summary>{{q7}}</summary><p>{{a7}}</p></details>
+		</div>
+	</div>
+</section>
+
+<section class="final" style="padding-top:0">
+	<div class="wrap">
+		<div class="box">
+			<h2>{{final_title}}</h2>
+			<p>{{final_p}}</p>
+			<a class="btn btn-primary" href="https://github.com/noorshikalgar/dennoly"><span>{{final_cta}}</span></a>
+			<div class="family">{{family_html}}</div>
+		</div>
+	</div>
+</section>
+
+<footer>
+	<div class="wrap">
+		<a class="brand" href="#top" style="font-size:1.05rem"><img src="{{root}}img/icon.svg" alt="" style="width:26px;height:26px"><span translate="no">Dennoly</span></a>
+		<span>{{foot_html}}</span>
 	</div>
 </footer>
+
 </body>
 </html>

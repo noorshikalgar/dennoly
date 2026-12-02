@@ -19,7 +19,7 @@ own language. On a computer you own, in English, हिंदी and मरा�
 
 [Website](https://noorshikalgar.github.io/dennoly/) · [हिंदी](https://noorshikalgar.github.io/dennoly/hi/) · [मराठी](https://noorshikalgar.github.io/dennoly/mr/) · [Features](#what-it-does) · [Install](#install) · [Security](SECURITY.md)
 
-<img src="site/img/en/home.png" width="860" alt="Dennoly's home screen: today's helpers with one tap for absent, half day or extra, and today's deliveries">
+<img src="site/img/en/home.webp" width="860" alt="Dennoly's home screen: today's helpers with one tap for absent, half day or extra, and today's deliveries">
 
 </div>
 
@@ -86,13 +86,7 @@ and it handles both kinds of regulars, people and deliveries, in one place.
 - **English, हिंदी and मराठी**, chosen before anything else on first use, and a
   short welcome tour. Light, dark and saffron themes.
 
-<table>
-<tr>
-<td align="center"><img src="site/img/en/phone-calendar.png" width="230" alt="A helper's month on a calendar"><br><sub>A helper's month</sub></td>
-<td align="center"><img src="site/img/mr/phone-slip.png" width="230" alt="A salary slip ready to send, in Marathi"><br><sub>The slip, in her language</sub></td>
-<td align="center"><img src="site/img/en/phone-milk.png" width="230" alt="The milk's month, day by day"><br><sub>The milk, day by day</sub></td>
-</tr>
-</table>
+<img src="site/img/en/phones.webp" width="720" alt="Dennoly on three phones: today's helpers, a salary slip in Marathi ready for WhatsApp, and the milk's month">
 
 ## How month end works
 
